@@ -2,37 +2,50 @@ import { StrictMode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { Landing } from './Landing';
+import { Contact, Guide } from './HelpPages';
 import { AppearanceProvider } from './Appearance';
 import './styles/index.css';
 
-const isWorkspace = () => ['#workspace', '#main-content'].includes(window.location.hash);
+function currentPage(): 'home' | 'workspace' | 'docs' | 'contact' {
+  const hash = window.location.hash;
+  if (hash === '#workspace' || hash === '#main-content') return 'workspace';
+  if (hash === '#docs' || hash === '#docs-content') return 'docs';
+  if (hash === '#contact' || hash === '#contact-content') return 'contact';
+  return 'home';
+}
+
+const pageContent = { workspace: 'main-content', docs: 'docs-content', contact: 'contact-content', home: 'landing-main' };
 
 function CitationGuard() {
-  const [workspace, setWorkspace] = useState(isWorkspace);
-  const [workspaceOpened, setWorkspaceOpened] = useState(isWorkspace);
-  const previous = useRef(workspace);
+  const [page, setPage] = useState(currentPage);
+  const [workspaceOpened, setWorkspaceOpened] = useState(() => currentPage() === 'workspace');
+  const previous = useRef(page);
 
   useEffect(() => {
     const navigate = () => {
-      const next = isWorkspace();
-      if (next) setWorkspaceOpened(true);
-      setWorkspace(next);
+      const next = currentPage();
+      if (next === 'workspace') setWorkspaceOpened(true);
+      setPage(next);
     };
     window.addEventListener('hashchange', navigate);
     return () => window.removeEventListener('hashchange', navigate);
   }, []);
   useEffect(() => {
-    if (previous.current === workspace) return;
-    previous.current = workspace;
-    if (['#workspace', '#home', ''].includes(location.hash)) {
-      window.scrollTo(0, 0);
-      document.getElementById(workspace ? 'main-content' : 'landing-main')?.focus({ preventScroll: true });
+    if (previous.current === page) return;
+    previous.current = page;
+    if (location.hash === '#workflow') {
+      document.getElementById('workflow')?.scrollIntoView();
+      return;
     }
-  }, [workspace]);
+    window.scrollTo(0, 0);
+    document.getElementById(pageContent[page])?.focus({ preventScroll: true });
+  }, [page]);
 
   return <>
-    {!workspace && <Landing />}
-    {workspaceOpened && <div hidden={!workspace}><App /></div>}
+    {page === 'home' && <Landing />}
+    {page === 'docs' && <Guide />}
+    {page === 'contact' && <Contact />}
+    {workspaceOpened && <div hidden={page !== 'workspace'}><App /></div>}
   </>;
 }
 
