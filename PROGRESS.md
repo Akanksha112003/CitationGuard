@@ -1,11 +1,7 @@
 # CitationGuard progress
 
-- The original foundation commit `6a48f73` is preserved on `feat/m00-foundation` and is an ancestor of the continuation branch `feat/m01-verification`.
-- The shared engine implements sentence extraction, provenance-preserving chunking, BM25, cosine similarity, rank fusion, NLI verdicts, and groundedness.
-- The browser can accept pasted text and TXT/PDF uploads, edit extracted claims, run ONNX inference in a WebAssembly worker, display evidence, and export JSON. WebGPU is disabled after it returned incorrect verdicts in the local smoke test.
-- NestJS exposes health, capabilities, claim extraction and verification routes. The browser runs independently of the API.
-- `pnpm benchmark` ran the 30-claim evaluation using real models. See `benchmarks/results.json` for scores, timings, and errors.
-- Local build, lint, type checks and tests passed. A Microsoft Edge smoke test verified the four Atlas verdicts, report download, repeat verification with networking disabled, and the mobile layout. This check exercised offline inference in an open tab.
-- This clone uses the repository-local Git Credential Manager account `Akanksha112003`. GitHub's API confirmed administrator and push access.
-- The Pages workflow is committed with the app. Remote CI, merge and the public deployment are verified separately.
-- Optional SmolLM2 extraction remains future work.
+- **M00 and M01.** The original foundation and verification snapshot were restored together through the recreated repository's first merged pull request, #2. Browser inference, TXT and PDF uploads, page citations, and the NestJS health and verification endpoints were exercised with real inputs.
+- **M02.** Pull request #3 added a service worker, IndexedDB workspace save and restore, three examples, verdict filters, Markdown export, and optional SmolLM2 claim extraction. Edge verified a fresh offline navigation and verification after online setup. It also verified a two-claim SmolLM2 split. WebGPU falls back to WebAssembly when startup checks or inference fail.
+- **M03.** The release branch adds name-aware evidence retrieval, a measured 33-claim benchmark, updated documentation, and a current workspace screenshot. The benchmark and tests also record remaining classification limitations.
+- **GitHub workflow.** Changes go through the named feature branches and CI. Squash commits use explicit messages. The Git credential selected for this clone is `Akanksha112003`.
+- **Release verification.** The public build is served through GitHub Actions. Confirm the deploy run and verify the Atlas example against the public site after release.

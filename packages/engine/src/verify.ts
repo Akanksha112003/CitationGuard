@@ -45,6 +45,11 @@ export function cosine(a: number[], b: number[]) {
 
 export async function indexEvidence(chunks: DocumentChunk[], embedding?: EmbeddingProvider) {
   const terms = chunks.map(chunk => tokens(chunk.text));
+  const documentTerms = new Map<string, string>();
+  for (const [index, chunk] of chunks.entries()) {
+    const previous = documentTerms.get(chunk.documentId) ?? ' ';
+    documentTerms.set(chunk.documentId, previous + terms[index].join(' ') + ' ');
+  }
   const avg = terms.reduce((sum, words) => sum + words.length, 0) / chunks.length || 1;
   const counts = terms.map(words => {
     const map = new Map<string, number>();
@@ -54,6 +59,11 @@ export async function indexEvidence(chunks: DocumentChunk[], embedding?: Embeddi
   const vectors = embedding && chunks.length ? await embedding.embed(chunks.map(chunk => chunk.text)) : [];
   return async (claim: string, method: RetrievalMethod) => {
     const query = [...new Set(tokens(claim))];
+    const names = Array.from(claim.matchAll(/\p{Lu}[\p{L}\p{N}]*(?:[ \t]+\p{Lu}[\p{L}\p{N}]*)+/gu),
+      ([name]) => ' ' + tokens(name).join(' ') + ' ');
+    const matchingDocs = new Set(Array.from(documentTerms).filter(([, contents]) =>
+      names.some(name => contents.includes(name))).map(([id]) => id));
+    const eligible = (index: number) => !matchingDocs.size || matchingDocs.has(chunks[index].documentId);
     const idf = query.map(word => {
       const df = counts.filter(map => map.has(word)).length;
       return Math.log1p((chunks.length - df + 0.5) / (df + 0.5));
@@ -65,7 +75,7 @@ export async function indexEvidence(chunks: DocumentChunk[], embedding?: Embeddi
     const vector = method !== 'lexical' && vectors.length && embedding ? (await embedding.embed([claim]))[0] : undefined;
     const semantic = vectors.map(item => vector ? cosine(item, vector) : 0);
     const rank = (scores: number[], minimum: number) => new Map(scores.map((score, index) => ({ score, index }))
-      .filter(item => item.score >= minimum).sort((a, b) => b.score - a.score)
+      .filter(item => item.score >= minimum && eligible(item.index)).sort((a, b) => b.score - a.score)
       .map(({ index }, position) => [index, position + 1]));
     const lex = rank(lexical, DEFAULT_THRESHOLDS.lexicalMinScore);
     const sem = rank(semantic, DEFAULT_THRESHOLDS.semanticMinScore);
