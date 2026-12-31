@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BarChart3, ChevronDown, FileText, LayoutDashboard, Plus, ShieldCheck, Trash2, Upload, X } from 'lucide-react';
 import { extractClaims, type ExtractedClaim, type RetrievalMethod, type SourceDocument, type VerificationReport } from '@citationguard/engine';
 import { Evaluation } from './Evaluation';
+import { Appearance } from './Appearance';
 import { Report } from './Report';
 import { examples } from './examples';
 import { prepareOfflineApp } from './offline';
@@ -37,19 +38,7 @@ async function readDocument(file: File): Promise<SourceDocument> {
   }
 }
 
-type Theme = 'system' | 'light' | 'dark';
-const themeKey = 'citationguard-theme';
-function initialTheme(): Theme {
-  try {
-    const saved = localStorage.getItem(themeKey);
-    return saved === 'dark' || saved === 'light' ? saved : 'system';
-  } catch {
-    return 'system';
-  }
-}
-
 export function App() {
-  const [theme, setTheme] = useState<Theme>(initialTheme);
   const [view, setView] = useState<'workspace' | 'benchmark'>('workspace');
   const [source, setSource] = useState('');
   const [answer, setAnswer] = useState('');
@@ -72,10 +61,6 @@ export function App() {
   const estimate = claims?.length ?? extractClaims(answer).length;
 
   useEffect(() => { void prepareOfflineApp().then(setOfflineApp); }, []);
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try { localStorage.setItem(themeKey, theme); } catch { /* The current session can still switch appearance. */ }
-  }, [theme]);
   useEffect(() => () => worker.current?.terminate(), []);
 
   function clearFeedback() {
@@ -194,9 +179,9 @@ export function App() {
   return <div className="shell">
     <a className="skip-link" href="#main-content">Skip to workspace</a>
     <aside className="sidebar">
-      <div className="brand"><span className="brand-mark"><ShieldCheck size={22} aria-hidden="true" /></span>
+      <a className="brand" href="#home" aria-label="CitationGuard home"><span className="brand-mark"><ShieldCheck size={22} aria-hidden="true" /></span>
         <span><strong>CitationGuard</strong><small>Evidence workspace</small></span>
-      </div>
+      </a>
       <nav aria-label="Application" className="navigation">
         <button aria-current={view === 'workspace' ? 'page' : undefined} onClick={() => setView('workspace')}><LayoutDashboard size={17} aria-hidden="true" />Workspace</button>
         <button aria-current={view === 'benchmark' ? 'page' : undefined} onClick={() => setView('benchmark')}><BarChart3 size={17} aria-hidden="true" />Benchmark</button>
@@ -209,11 +194,9 @@ export function App() {
     <div className="surface">
       <header className="topbar">
         <div className="breadcrumb"><span>CitationGuard</span><span aria-hidden="true">/</span><strong>{view === 'workspace' ? 'Workspace' : 'Benchmark'}</strong></div>
-        <label className="theme-control"><span>Theme</span><select aria-label="Appearance" value={theme} onChange={event => setTheme(event.target.value as Theme)}>
-          <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
-        </select></label>
+        <Appearance />
       </header>
-      <main id="main-content">
+      <main id="main-content" tabIndex={-1}>
         {view === 'benchmark' ? <Evaluation /> : <>
           <div className="page-heading">
             <div><h1>Verify an answer</h1><p>Check each claim against the documents you trust.</p></div>
