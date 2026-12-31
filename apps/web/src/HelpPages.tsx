@@ -1,10 +1,12 @@
-import { ArrowRight, ArrowUpRight, ChevronDown, Mail } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRight, ArrowUpRight, ChevronDown, Copy, Mail } from 'lucide-react';
 import { contactAddress, SiteFooter, SiteHeader } from './Site';
+import { examples } from './examples';
 
 const steps = [
   ['Add sources', 'Open the workspace. Paste a passage or upload TXT and PDF files. A good source directly mentions the people, numbers, or dates in the answer.'],
-  ['Add the answer', 'Paste the answer you want to check. Choose Review claims if you want to split, add, remove, or edit statements before verification.'],
-  ['Verify and read the report', 'Choose Verify claims. Select a result to see its quoted evidence. PDF quotations include a page number when available.'],
+  ['Add the answer', 'Paste the answer into Answer and claims. A claim is one statement you can check, such as “The service recovered at 9:40.”'],
+  ['Verify and read the report', 'Leave Hybrid selected for your first check and choose Verify claims. Select a result to see the exact words from the source. A PDF quote can include the page number.'],
   ['Keep a copy', 'Use Export to download JSON, Markdown, or CSV. Save locally keeps a draft in this browser for later.'],
 ] as const;
 
@@ -19,6 +21,37 @@ export function VerdictGuide() {
   return <dl className="verdict-guide">
     {verdictGuide.map(([name, meaning, state]) => <div key={state}><dt><i className={state} aria-hidden="true" />{name}</dt><dd>{meaning}</dd></div>)}
   </dl>;
+}
+
+function CopyExample() {
+  const incident = examples.incident;
+  const [status, setStatus] = useState('');
+  const source = (incident.documents ?? []).map(doc => doc.text).join('\n\n');
+  async function copy(label: string, text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus(label + ' copied.');
+    } catch {
+      setStatus('Clipboard access is unavailable. Select the text below and copy it.');
+    }
+  }
+  return <section className="guide-example" aria-labelledby="copy-example-title">
+    <h2 id="copy-example-title">Try an incident review</h2>
+    <ol className="guide-steps copy-steps">
+      <li>Choose <strong>Copy sources</strong>. Open the workspace and paste into <strong>Source documents</strong>.</li>
+      <li>Come back to Docs and choose <strong>Copy answer</strong>. Your sources will still be in the workspace. Paste into <strong>Answer and claims</strong>.</li>
+      <li>Keep <strong>Hybrid (recommended)</strong> selected and choose <strong>Verify claims</strong>. Open the recovery-time result to see why 14 minutes was too early.</li>
+    </ol>
+    <div className="copy-example-grid">
+      <div><div className="copy-example-heading"><h3>Source text</h3><button className="button compact" onClick={() => void copy('Sources', source)}><Copy size={14} aria-hidden="true" />Copy sources</button></div>
+        <pre tabIndex={0} aria-label="Example source text">{source}</pre></div>
+      <div><div className="copy-example-heading"><h3>Answer</h3><button className="button compact" onClick={() => void copy('Answer', incident.answer)}><Copy size={14} aria-hidden="true" />Copy answer</button></div>
+        <pre tabIndex={0} aria-label="Example answer">{incident.answer}</pre></div>
+    </div>
+    <p role="status">{status}</p>
+    <p>To see filenames on the citations, choose <strong>Incident review across three reports</strong> from Load example in the workspace.</p>
+    <a className="landing-demo-link" href="#workspace">Open workspace <ArrowRight size={16} aria-hidden="true" /></a>
+  </section>;
 }
 
 export function Guide() {
@@ -38,6 +71,24 @@ export function Guide() {
           <p className="guide-callout">A groundedness score of 75% means three out of four claims were supported by the supplied documents.</p>
         </section>
       </div>
+      <section className="guide-settings" aria-labelledby="guide-settings-title">
+        <h2 id="guide-settings-title">What the controls do</h2>
+        <div className="guide-grid">
+          <div><h3>Split the answer into claims</h3>
+            <p><strong>Review claims</strong> makes one editable claim per sentence. You can then add, edit, or remove claims.</p>
+            <p><strong>Split with AI</strong> is optional. It tries to break a sentence like “Harbor Checkout recovered in 28 minutes and no payments were lost” into separate statements. It uses a small on-device model named SmolLM2. Check the proposed wording before you run verification.</p>
+          </div>
+          <div><h3>Choose how to find evidence</h3>
+            <ul className="guide-modes">
+              <li><strong>Hybrid (recommended)</strong> finds passages by both matching words and similar meaning.</li>
+              <li><strong>Exact words (lexical)</strong> helps when you know a name, date, account code, or number.</li>
+              <li><strong>Similar meaning (semantic)</strong> helps when the answer rephrases the source.</li>
+            </ul>
+            <p>These options change which passages are found. The verification model then checks whether those passages support each claim.</p>
+          </div>
+        </div>
+      </section>
+      <CopyExample />
       <section className="guide-faq" aria-labelledby="guide-faq"><h2 id="guide-faq">Common questions</h2>
         <details><summary>Can I use it offline?<ChevronDown size={16} aria-hidden="true" /></summary><p>Yes, after the app and models have been downloaded. Run verification once while online, then use the same browser. If the browser clears its cache, download the models again.</p></details>
         <details><summary>Why did a PDF upload fail?<ChevronDown size={16} aria-hidden="true" /></summary><p>The PDF needs selectable text and must be 15 MB or smaller. For a scanned document, run text recognition before uploading or paste the extracted text.</p></details>

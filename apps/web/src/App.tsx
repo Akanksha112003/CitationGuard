@@ -8,6 +8,12 @@ import { examples } from './examples';
 import { prepareOfflineApp } from './offline';
 import { clearWorkspace, restoreWorkspace, saveWorkspace } from './workspace';
 
+const evidenceHelp: Record<RetrievalMethod, string> = {
+  hybrid: 'Finds passages using both matching words and similar meaning. Start here.',
+  lexical: 'Looks for matching terms. Useful for names, dates, and exact numbers.',
+  semantic: 'Looks for the same idea in different words. Useful for paraphrased answers.',
+};
+
 async function readDocument(file: File): Promise<SourceDocument> {
   if (file.size > 15 * 1024 * 1024) throw new Error(file.name + ' exceeds the 15 MB limit.');
   const id = crypto.randomUUID();
@@ -43,6 +49,7 @@ export function App() {
   const [source, setSource] = useState('');
   const [answer, setAnswer] = useState('');
   const [files, setFiles] = useState<SourceDocument[]>([]);
+  const [exampleContext, setExampleContext] = useState('');
   const [claims, setClaims] = useState<ExtractedClaim[] | null>(null);
   const [retrieval, setRetrieval] = useState<RetrievalMethod>('hybrid');
   const [report, setReport] = useState<VerificationReport>();
@@ -148,6 +155,7 @@ export function App() {
         const saved = await restoreWorkspace();
         if (saved) {
           setSource(saved.source); setAnswer(saved.answer); setFiles(saved.files);
+          setExampleContext('');
           setClaims((saved.claimsEdited ?? Boolean(saved.claims.length)) ? saved.claims : null);
           setRetrieval(saved.retrieval ?? 'hybrid');
           setReport(undefined);
@@ -167,7 +175,8 @@ export function App() {
   function loadExample(key: string) {
     const example = examples[key as keyof typeof examples];
     if (!example) return;
-    setSource(example.source); setAnswer(example.answer); setFiles([]); setClaims(null);
+    setSource(example.source ?? ''); setAnswer(example.answer); setFiles(example.documents ?? []); setClaims(null);
+    setExampleContext(example.context ?? '');
     setReport(undefined); clearFeedback();
   }
 
@@ -216,6 +225,7 @@ export function App() {
               </details>
             </div>
           </div>
+          {exampleContext && <p className="example-context">{exampleContext}</p>}
           <div className="workspace-layout">
             <div className="draft">
               <fieldset disabled={busy} className="panel editor-panel" aria-labelledby="sources-heading">
@@ -248,8 +258,9 @@ export function App() {
                   <textarea id="answer" name="answer" rows={4} value={answer} placeholder="Paste the answer you want to check…" onChange={event => { setAnswer(event.target.value); setClaims(null); setReport(undefined); }} />
                   <div className="claim-actions">
                     <button className="button" disabled={!answer.trim()} onClick={() => updateClaims(extractClaims(answer))}>Review claims</button>
-                    <button className="text-button" disabled={!answer.trim() || typeof Worker === 'undefined'} onClick={() => startWorker({ type: 'extract', answer })}>Split with SmolLM2</button>
+                    <button className="text-button" aria-describedby="claim-splitting-help" disabled={!answer.trim() || typeof Worker === 'undefined'} onClick={() => startWorker({ type: 'extract', answer })}>Split with AI (optional)</button>
                   </div>
+                  <p className="control-help" id="claim-splitting-help">Review claims splits the answer by sentence. AI splitting can separate multiple facts in a sentence and downloads an extra model on first use.</p>
                   {claims && <div className="claim-editor">
                     {claims.map((claim, index) => <div key={claim.id} className="claim-input">
                       <input aria-label={'Claim ' + (index + 1)} value={claim.text} onChange={event => updateClaims(claims.map(item => item.id === claim.id ? { ...item, text: event.target.value } : item))} />
@@ -260,13 +271,14 @@ export function App() {
                 </div>
               </fieldset>
               <div className="run-bar panel">
-                <label className="retrieval-control"><select aria-label="Retrieval method" value={retrieval} disabled={busy} onChange={event => setRetrieval(event.target.value as RetrievalMethod)}>
-                  <option value="hybrid">Hybrid retrieval</option><option value="lexical">Lexical retrieval</option><option value="semantic">Semantic retrieval</option>
+                <label className="retrieval-control"><span>Find evidence</span><select aria-label="Retrieval method" aria-describedby="retrieval-help" value={retrieval} disabled={busy} onChange={event => setRetrieval(event.target.value as RetrievalMethod)}>
+                  <option value="hybrid">Hybrid (recommended)</option><option value="lexical">Exact words</option><option value="semantic">Similar meaning</option>
                 </select></label>
                 <div className="run-actions">
                   {workerBusy && <button className="button" onClick={cancel}>Cancel</button>}
                   <button className="button primary" disabled={busy || !hasSource || !(claims?.some(claim => claim.text.trim()) ?? answer.trim()) || typeof Worker === 'undefined'} onClick={run}>Verify claims</button>
                 </div>
+                <p className="control-help run-help" id="retrieval-help">{evidenceHelp[retrieval]}</p>
               </div>
               {status && <p className="feedback" role="status">{status}</p>}
               {notice && <p className="feedback" role="status">{notice}</p>}
