@@ -1,10 +1,12 @@
-import type { ExtractedClaim, SourceDocument } from '@citationguard/engine';
+import type { ExtractedClaim, RetrievalMethod, SourceDocument } from '@citationguard/engine';
 
 export interface Workspace {
   source: string;
   answer: string;
   files: SourceDocument[];
   claims: ExtractedClaim[];
+  claimsEdited?: boolean;
+  retrieval?: RetrievalMethod;
 }
 
 async function transact<T>(mode: IDBTransactionMode, operation: (store: IDBObjectStore) => IDBRequest<T>) {

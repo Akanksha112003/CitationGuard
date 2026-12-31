@@ -1,17 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { ArrowDownToLine, ArrowRight, BarChart3, BookOpen, ChevronDown, FileText, FlaskConical, HardDrive, Layers3, ListChecks, LockKeyhole, PanelLeft, Plus, ScanLine, ShieldCheck, SlidersHorizontal, SunMoon, Trash2, Upload, X } from 'lucide-react';
+import { extractClaims, type ExtractedClaim, type RetrievalMethod, type SourceDocument, type VerificationReport } from '@citationguard/engine';
 import { Evaluation } from './Evaluation';
-import { ShieldCheck } from 'lucide-react';
-import { extractClaims, type ExtractedClaim, type SourceDocument, type VerificationReport } from '@citationguard/engine';
-
+import { Report } from './Report';
 import { examples } from './examples';
 import { prepareOfflineApp } from './offline';
 import { clearWorkspace, restoreWorkspace, saveWorkspace } from './workspace';
-const verdicts = {
-  supported: ['Supported', 'text-green-800'],
-  contradicted: ['Contradicted', 'text-red-800'],
-  insufficient_evidence: ['Insufficient evidence', 'text-slate-700'],
-  conflicting_evidence: ['Conflicting evidence', 'text-amber-800'],
-};
 
 async function readDocument(file: File): Promise<SourceDocument> {
   if (file.size > 15 * 1024 * 1024) throw new Error(file.name + ' exceeds the 15 MB limit.');
@@ -43,76 +37,134 @@ async function readDocument(file: File): Promise<SourceDocument> {
   }
 }
 
+type Theme = 'system' | 'light' | 'dark';
+const themeKey = 'citationguard-theme';
+function initialTheme(): Theme {
+  try {
+    const saved = localStorage.getItem(themeKey);
+    return saved === 'dark' || saved === 'light' ? saved : 'system';
+  } catch {
+    return 'system';
+  }
+}
+
 export function App() {
+  const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [view, setView] = useState<'workspace' | 'benchmark'>('workspace');
   const [source, setSource] = useState('');
   const [answer, setAnswer] = useState('');
   const [files, setFiles] = useState<SourceDocument[]>([]);
-  const [claims, setClaims] = useState<ExtractedClaim[]>([]);
+  const [claims, setClaims] = useState<ExtractedClaim[] | null>(null);
+  const [retrieval, setRetrieval] = useState<RetrievalMethod>('hybrid');
   const [report, setReport] = useState<VerificationReport>();
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [offlineApp, setOfflineApp] = useState(false);
-  const [filter, setFilter] = useState('all');
+  const [workerBusy, setWorkerBusy] = useState(false);
+  const [overDrop, setOverDrop] = useState(false);
   const worker = useRef<Worker | null>(null);
+  const upload = useRef<HTMLInputElement>(null);
+  const storage = useRef<HTMLDetailsElement>(null);
   const busy = Boolean(status);
   const hasSource = Boolean(source.trim() || files.length);
-  const button = 'rounded border border-slate-300 px-3 py-2 text-sm font-medium disabled:opacity-50';
-  const input = 'mt-2 w-full rounded border border-slate-300 bg-white p-3 text-sm';
+  const documentCount = files.length + Number(Boolean(source.trim()));
+  const estimate = claims?.length ?? extractClaims(answer).length;
 
   useEffect(() => { void prepareOfflineApp().then(setOfflineApp); }, []);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem(themeKey, theme); } catch { /* The current session can still switch appearance. */ }
+  }, [theme]);
+  useEffect(() => () => worker.current?.terminate(), []);
 
-  function startWorker(task: { type: 'extract'; answer: string } |
-    { type: 'verify'; documents: SourceDocument[]; answer: string; claims: ExtractedClaim[] }) {
+  function clearFeedback() {
     setError('');
     setNotice('');
+  }
+
+  function finishWorker() {
+    setWorkerBusy(false);
+    setStatus('');
+  }
+
+  function startWorker(task: { type: 'extract'; answer: string } |
+    { type: 'verify'; documents: SourceDocument[]; answer: string; claims: ExtractedClaim[]; retrieval: RetrievalMethod }) {
+    clearFeedback();
     setReport(undefined);
-    setFilter('all');
-    setStatus(task.type === 'extract' ? 'Loading SmolLM2…' : 'Loading local models…');
+    setWorkerBusy(true);
+    setStatus(task.type === 'extract' ? 'Loading SmolLM2…' : 'Loading verification models…');
     try {
-      worker.current ??= new Worker(new URL('./verify.worker.ts', import.meta.url), { type: 'module' });
-      worker.current.onmessage = ({ data }) => {
+      const instance = worker.current ??= new Worker(new URL('./verify.worker.ts', import.meta.url), { type: 'module' });
+      instance.onmessage = ({ data }) => {
+        if (worker.current !== instance) return;
         if (data.type === 'status') setStatus(data.text);
-        if (data.type === 'report') { setReport(data.report); setStatus(''); }
-        if (data.type === 'claims') { setClaims(data.claims); setNotice(data.notice ?? ''); setStatus(''); }
-        if (data.type === 'error') { setError(data.text); setStatus(''); }
+        if (data.type === 'report') { setReport(data.report); finishWorker(); }
+        if (data.type === 'claims') { setClaims(data.claims); setNotice(data.notice ?? ''); finishWorker(); }
+        if (data.type === 'error') { setError(data.text); finishWorker(); }
       };
-      worker.current.onerror = () => {
-        worker.current?.terminate();
+      instance.onerror = () => {
+        if (worker.current !== instance) return;
+        instance.terminate();
         worker.current = null;
-        setStatus('');
+        finishWorker();
         setError('The verification worker stopped. Try running verification again.');
       };
-      worker.current.postMessage(task);
+      instance.postMessage(task);
     } catch (err) {
-      setStatus('');
+      finishWorker();
       setError(String(err));
     }
   }
 
+  function cancel() {
+    worker.current?.terminate();
+    worker.current = null;
+    finishWorker();
+    setNotice('Analysis canceled.');
+  }
+
   function run() {
-    const selectedClaims = (claims.length ? claims : extractClaims(answer)).filter(claim => claim.text.trim());
-    if (!selectedClaims.length) {
-      setError('Enter at least one claim.');
+    const selected = (claims ?? extractClaims(answer)).filter(claim => claim.text.trim());
+    if (!selected.length) {
+      setError('Add at least one claim before verifying.');
       return;
     }
-    setClaims(selectedClaims);
     const documents = source.trim() ? [{ id: 'pasted', name: 'Pasted source', text: source }, ...files] : files;
-    startWorker({ type: 'verify', documents, answer, claims: selectedClaims });
+    startWorker({ type: 'verify', documents, answer, claims: selected, retrieval });
+  }
+
+  async function ingest(selected: File[]) {
+    if (busy || !selected.length) return;
+    setStatus('Reading documents…');
+    clearFeedback();
+    setReport(undefined);
+    try {
+      const loaded = await Promise.allSettled(selected.map(readDocument));
+      setFiles(current => [...current, ...loaded.flatMap(result => result.status === 'fulfilled' ? [result.value] : [])]);
+      setError(loaded.flatMap(result => result.status === 'rejected' ? [String(result.reason)] : []).join(' '));
+    } finally {
+      setStatus('');
+    }
   }
 
   async function manageWorkspace(action: 'save' | 'restore' | 'clear') {
+    if (storage.current) {
+      storage.current.open = false;
+      storage.current.querySelector('summary')?.focus();
+    }
     setStatus('Updating saved workspace…');
-    setError('');
-    setNotice('');
+    clearFeedback();
     try {
       if (action === 'save') {
-        await saveWorkspace({ source, answer, files, claims });
+        await saveWorkspace({ source, answer, files, claims: claims ?? [], claimsEdited: claims !== null, retrieval });
         setNotice('Workspace saved in this browser.');
       } else if (action === 'restore') {
         const saved = await restoreWorkspace();
         if (saved) {
-          setSource(saved.source); setAnswer(saved.answer); setFiles(saved.files); setClaims(saved.claims);
+          setSource(saved.source); setAnswer(saved.answer); setFiles(saved.files);
+          setClaims((saved.claimsEdited ?? Boolean(saved.claims.length)) ? saved.claims : null);
+          setRetrieval(saved.retrieval ?? 'hybrid');
           setReport(undefined);
         }
         setNotice(saved ? 'Saved workspace restored.' : 'There is no saved workspace.');
@@ -127,136 +179,120 @@ export function App() {
     }
   }
 
-  function exportReport(format: 'json' | 'md') {
-    if (!report) return;
-    const markdown = ['# CitationGuard verification report',
-      'Groundedness: ' + Math.round(report.summary.groundednessScore * 100) + '%',
-      ...report.results.flatMap(result => [
-        '## ' + verdicts[result.verdict][0], result.claim.text, result.explanation,
-        ...result.evidence.flatMap(({ chunk }) => [
-          chunk.documentName + (chunk.pageNumber ? ', page ' + chunk.pageNumber : ''),
-          chunk.text.split(/\r?\n/).map(line => '> ' + line).join('\n'),
-        ]),
-      ])].join('\n\n');
-    const content = format === 'json' ? JSON.stringify(report, null, 2) : markdown;
-    const url = URL.createObjectURL(new Blob([content], { type: format === 'json' ? 'application/json' : 'text/markdown' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'citationguard-report.' + format;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  function loadExample(key: string) {
+    const example = examples[key as keyof typeof examples];
+    if (!example) return;
+    setSource(example.source); setAnswer(example.answer); setFiles([]); setClaims(null);
+    setReport(undefined); clearFeedback();
   }
 
-  return <div className="min-h-screen bg-slate-50 text-slate-900">
-    <header className="border-b border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-4 font-semibold">
-        <ShieldCheck size={20} className="text-slate-700" aria-hidden="true" /> CitationGuard
+  function updateClaims(next: ExtractedClaim[]) {
+    setClaims(next);
+    setReport(undefined);
+  }
+
+  return <div className="shell">
+    <a className="skip-link" href="#main-content">Skip to workspace</a>
+    <aside className="sidebar">
+      <div className="brand"><span className="brand-mark"><ShieldCheck size={22} aria-hidden="true" /></span>
+        <span><strong>CitationGuard</strong><small>Evidence workspace</small></span>
       </div>
-    </header>
-    <main className="mx-auto max-w-5xl space-y-5 px-4 py-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Verify claims against your sources</h1>
-          <p className="mt-1 text-sm text-slate-600">Documents stay in your browser. The first run downloads the verification models.</p>
-        </div>
-        <label className="text-sm">Load an example
-          <select className="ml-2 rounded border border-slate-300 bg-white p-2" disabled={busy} value="" onChange={event => {
-            const example = examples[event.target.value as keyof typeof examples];
-            if (!example) return;
-            setSource(example.source); setAnswer(example.answer); setFiles([]); setClaims([]); setReport(undefined); setError('');
-          }}>
-            <option value="">Choose an example</option>
-            {Object.entries(examples).map(([key, example]) => <option key={key} value={key}>{example.name}</option>)}
-          </select>
-        </label>
+      <nav aria-label="Application" className="navigation">
+        <button aria-current={view === 'workspace' ? 'page' : undefined} onClick={() => setView('workspace')}><Layers3 size={17} aria-hidden="true" />Workspace</button>
+        <button aria-current={view === 'benchmark' ? 'page' : undefined} onClick={() => setView('benchmark')}><BarChart3 size={17} aria-hidden="true" />Benchmark</button>
+      </nav>
+      <div className="sidebar-footer">
+        <a href="https://github.com/Akanksha112003/CitationGuard" target="_blank" rel="noreferrer"><BookOpen size={15} aria-hidden="true" />Project guide <ArrowRight size={13} aria-hidden="true" /></a>
+        <div className="local-engine"><LockKeyhole size={15} aria-hidden="true" /><span><strong>Local inference</strong><small>Sources stay on this device</small></span></div>
       </div>
-      <fieldset disabled={busy} className="grid gap-4 md:grid-cols-2">
-        <section className="rounded border border-slate-200 bg-white p-4">
-          <label className="text-sm font-semibold" htmlFor="source">Source documents</label>
-          <textarea id="source" rows={7} className={input} value={source}
-            onChange={event => { setSource(event.target.value); setReport(undefined); }} placeholder="Paste source text" />
-          <label className="mt-2 block text-sm" htmlFor="upload">Upload TXT or PDF files</label>
-          <input id="upload" type="file" multiple accept=".txt,.pdf" className="mt-1 max-w-full text-sm" onChange={async event => {
-            const selected = Array.from(event.target.files ?? []);
-            event.target.value = '';
-            if (!selected.length) return;
-            setStatus('Reading documents…'); setError(''); setReport(undefined);
-            const results = await Promise.allSettled(selected.map(readDocument));
-            setFiles(current => [...current, ...results.flatMap(result => result.status === 'fulfilled' ? [result.value] : [])]);
-            setError(results.flatMap(result => result.status === 'rejected' ? [String(result.reason)] : []).join(' '));
-            setStatus('');
-          }} />
-          <ul className="mt-2 space-y-1 text-sm">{files.map(file => <li key={file.id} className="flex justify-between gap-2">
-            <span className="break-all">{file.name}{file.pages ? ' · ' + file.pages.length + ' pages' : ''}</span>
-            <button className="underline" aria-label={'Remove ' + file.name} onClick={() => {
-              setFiles(current => current.filter(item => item.id !== file.id)); setReport(undefined);
-            }}>Remove</button>
-          </li>)}</ul>
-        </section>
-        <section className="rounded border border-slate-200 bg-white p-4">
-          <label className="text-sm font-semibold" htmlFor="answer">Answer to verify</label>
-          <textarea id="answer" rows={7} className={input} value={answer}
-            onChange={event => { setAnswer(event.target.value); setClaims([]); setReport(undefined); }} />
-          <button disabled={!answer.trim()} className={button} onClick={() => {
-            setClaims(extractClaims(answer)); setReport(undefined);
-          }}>Extract editable claims</button>
-          <button disabled={!answer.trim() || typeof Worker === 'undefined'} className={button + ' ml-2 mt-2'}
-            onClick={() => startWorker({ type: 'extract', answer })}>Extract with SmolLM2 (optional)</button>
-        </section>
-      </fieldset>
-      {claims.length > 0 && <fieldset disabled={busy} className="space-y-2">
-        <legend className="text-sm font-semibold">Claims</legend>
-        {claims.map((claim, index) => <input key={claim.id} aria-label={'Claim ' + (index + 1)} className={input}
-          value={claim.text} onChange={event => {
-            setClaims(current => current.map(item => item.id === claim.id ? { ...item, text: event.target.value } : item));
-            setReport(undefined);
-          }} />)}
-      </fieldset>}
-      <button className={button + ' bg-slate-800 text-white'} disabled={busy || !hasSource || !answer.trim() || typeof Worker === 'undefined'}
-        onClick={run}>Verify claims</button>
-      {typeof Worker === 'undefined' && <p role="alert" className="text-sm text-slate-700">This browser does not support the worker needed for local inference.</p>}
-      <div className="flex flex-wrap gap-2">
-        <button className={button} disabled={busy || (!hasSource && !answer.trim())} onClick={() => void manageWorkspace('save')}>Save locally</button>
-        <button className={button} disabled={busy} onClick={() => void manageWorkspace('restore')}>Restore saved workspace</button>
-        <button className={button} disabled={busy} onClick={() => void manageWorkspace('clear')}>Remove saved workspace</button>
-      </div>
-      {offlineApp && <p className="text-sm text-slate-600">App files cached. Models can be reused offline after a successful run.</p>}
-      {status && <p role="status" className="break-all text-sm text-slate-700">{status}</p>}
-      {notice && <p role="status" className="text-sm text-slate-700">{notice}</p>}
-      {error && <p role="alert" className="break-words text-sm text-red-800">{error}</p>}
-      {report && <section className="space-y-3" aria-label="Verification report">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div><h2 className="font-semibold">Verification report</h2>
-            <p className="text-sm text-slate-600">{Math.round(report.summary.groundednessScore * 100)}% grounded · {report.summary.supportedCount} of {report.summary.totalClaims} supported · {report.summary.backendLabel}</p>
-            <p className="text-sm text-slate-600">
-              {report.summary.contradictedCount} contradicted · {report.summary.insufficientEvidenceCount} insufficient evidence · {report.summary.conflictingEvidenceCount} conflicting
-            </p>
+    </aside>
+    <div className="surface">
+      <header className="topbar">
+        <div className="breadcrumb"><PanelLeft size={16} aria-hidden="true" /><span>CitationGuard</span><span aria-hidden="true">/</span><strong>{view === 'workspace' ? 'Workspace' : 'Benchmark'}</strong></div>
+        <label className="theme-control"><SunMoon size={17} aria-hidden="true" /><select aria-label="Appearance" value={theme} onChange={event => setTheme(event.target.value as Theme)}>
+          <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+        </select></label>
+      </header>
+      <main id="main-content">
+        {view === 'benchmark' ? <Evaluation /> : <>
+          <div className="page-heading">
+            <div><h1>Verify an answer</h1><p>Check each claim against the documents you trust.</p></div>
+            <div className="page-actions">
+              <label className="example-control"><FlaskConical size={16} aria-hidden="true" /><select aria-label="Load an example" value="" disabled={busy} onChange={event => loadExample(event.target.value)}>
+                <option value="">Load example</option>{Object.entries(examples).map(([key, example]) => <option key={key} value={key}>{example.name}</option>)}
+              </select></label>
+              <details ref={storage} className="storage-menu">
+                <summary className="button"><HardDrive size={16} aria-hidden="true" />Saved draft<ChevronDown size={14} aria-hidden="true" /></summary>
+                <div className="menu-content">
+                  <button disabled={busy || (!hasSource && !answer.trim())} onClick={() => void manageWorkspace('save')}>Save locally</button>
+                  <button disabled={busy} onClick={() => void manageWorkspace('restore')}>Restore saved workspace</button>
+                  <button disabled={busy} onClick={() => void manageWorkspace('clear')}>Remove saved workspace</button>
+                </div>
+              </details>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button className={button} onClick={() => exportReport('json')}>Export JSON</button>
-            <button className={button} onClick={() => exportReport('md')}>Export Markdown</button>
+          <div className="workspace-layout">
+            <div className="draft">
+              <fieldset disabled={busy} className="panel editor-panel" aria-labelledby="sources-heading">
+                <div className="panel-heading"><div className="panel-title"><FileText aria-hidden="true" /><h2 id="sources-heading">Source documents</h2></div><span className="subtle">{documentCount} added</span></div>
+                <div className="editor-body">
+                  <label className="sr-only" htmlFor="source">Source documents</label>
+                  <textarea id="source" name="source" rows={4} value={source} placeholder="Paste a source passage…" onChange={event => { setSource(event.target.value); setReport(undefined); }} />
+                  <input ref={upload} id="upload" className="sr-only" tabIndex={-1} aria-label="Upload TXT or PDF files" type="file" multiple accept=".txt,.pdf" onChange={event => {
+                    const selected = Array.from(event.target.files ?? []);
+                    event.target.value = '';
+                    void ingest(selected);
+                  }} />
+                  <button type="button" className={'upload-zone' + (overDrop ? ' drag-over' : '')} onClick={() => upload.current?.click()}
+                    onDragOver={event => { if (event.dataTransfer.types.includes('Files')) { event.preventDefault(); setOverDrop(true); } }}
+                    onDragLeave={() => setOverDrop(false)} onDrop={event => {
+                      event.preventDefault(); setOverDrop(false); void ingest(Array.from(event.dataTransfer.files));
+                    }}>
+                    <Upload size={18} aria-hidden="true" /><span><strong>Upload or drop files</strong><small>PDF or TXT · up to 15 MB each</small></span>
+                  </button>
+                  {files.length > 0 && <ul className="source-list">{files.map(file => <li key={file.id}>
+                    <FileText size={15} aria-hidden="true" /><span>{file.name}{file.pages ? ' · ' + file.pages.length + ' pages' : ''}</span>
+                    <button className="icon-button" aria-label={'Remove ' + file.name} onClick={() => { setFiles(current => current.filter(item => item.id !== file.id)); setReport(undefined); }}><X size={16} aria-hidden="true" /></button>
+                  </li>)}</ul>}
+                </div>
+              </fieldset>
+              <fieldset disabled={busy} className="panel editor-panel" aria-labelledby="answer-heading">
+                <div className="panel-heading"><div className="panel-title"><ListChecks aria-hidden="true" /><h2 id="answer-heading">Answer and claims</h2></div><span className="subtle">{estimate} {estimate === 1 ? 'claim' : 'claims'}</span></div>
+                <div className="editor-body">
+                  <label className="sr-only" htmlFor="answer">Answer to verify</label>
+                  <textarea id="answer" name="answer" rows={4} value={answer} placeholder="Paste the answer you want to check…" onChange={event => { setAnswer(event.target.value); setClaims(null); setReport(undefined); }} />
+                  <div className="claim-actions">
+                    <button className="button" disabled={!answer.trim()} onClick={() => updateClaims(extractClaims(answer))}><ScanLine size={16} aria-hidden="true" />Review claims</button>
+                    <button className="text-button" disabled={!answer.trim() || typeof Worker === 'undefined'} onClick={() => startWorker({ type: 'extract', answer })}>Split with SmolLM2</button>
+                  </div>
+                  {claims && <div className="claim-editor">
+                    {claims.map((claim, index) => <div key={claim.id} className="claim-input">
+                      <input aria-label={'Claim ' + (index + 1)} value={claim.text} onChange={event => updateClaims(claims.map(item => item.id === claim.id ? { ...item, text: event.target.value } : item))} />
+                      <button className="icon-button" aria-label={'Remove claim ' + (index + 1)} onClick={() => updateClaims(claims.filter(item => item.id !== claim.id))}><Trash2 size={15} aria-hidden="true" /></button>
+                    </div>)}
+                    <button className="text-button" onClick={() => updateClaims([...claims, { id: crypto.randomUUID(), text: '', sourceSentence: '', method: 'deterministic' }])}><Plus size={16} aria-hidden="true" />Add claim</button>
+                  </div>}
+                </div>
+              </fieldset>
+              <div className="run-bar panel">
+                <label className="retrieval-control"><SlidersHorizontal size={16} aria-hidden="true" /><select aria-label="Retrieval method" value={retrieval} disabled={busy} onChange={event => setRetrieval(event.target.value as RetrievalMethod)}>
+                  <option value="hybrid">Hybrid retrieval</option><option value="lexical">Lexical retrieval</option><option value="semantic">Semantic retrieval</option>
+                </select></label>
+                <div className="run-actions">
+                  {workerBusy && <button className="button" onClick={cancel}>Cancel</button>}
+                  <button className="button primary" disabled={busy || !hasSource || !(claims?.some(claim => claim.text.trim()) ?? answer.trim()) || typeof Worker === 'undefined'} onClick={run}>Verify claims<ArrowRight size={17} aria-hidden="true" /></button>
+                </div>
+              </div>
+              {status && <p className="feedback" role="status">{status}</p>}
+              {notice && <p className="feedback" role="status">{notice}</p>}
+              {error && <p className="feedback error" role="alert">{error}</p>}
+              {typeof Worker === 'undefined' && <p className="feedback error" role="alert">This browser does not support local inference workers.</p>}
+            </div>
+            <Report key={report?.id ?? 'empty'} report={report} busy={workerBusy} />
           </div>
-        </div>
-        <label className="text-sm">Filter verdicts
-          <select className="ml-2 rounded border border-slate-300 bg-white p-2" value={filter} onChange={event => setFilter(event.target.value)}>
-            <option value="all">All verdicts</option>
-            {Object.entries(verdicts).map(([key, [label]]) => <option key={key} value={key}>{label}</option>)}
-          </select>
-        </label>
-        {report.results.filter(result => filter === 'all' || result.verdict === filter).map(result => <article key={result.claim.id} className="rounded border border-slate-200 bg-white p-4">
-          <p className={'text-sm font-semibold ' + verdicts[result.verdict][1]}>{verdicts[result.verdict][0]}</p>
-          <h3 className="my-1 font-medium">{result.claim.text}</h3>
-          <p className="text-sm text-slate-600">{result.explanation}</p>
-          {result.evidence.length > 0 && <details className="mt-2 text-sm" open={result.verdict !== 'insufficient_evidence'}>
-            <summary className="cursor-pointer font-medium">Evidence passages</summary>
-            {result.evidence.map(({ chunk, label }) => <figure className="mt-2 rounded bg-slate-50 p-3" key={chunk.id}>
-              <blockquote className="whitespace-pre-wrap break-words">{chunk.text}</blockquote>
-              <figcaption className="mt-1 text-slate-600">{chunk.documentName}{chunk.pageNumber ? ', page ' + chunk.pageNumber : ''} · {label}</figcaption>
-            </figure>)}
-          </details>}
-        </article>)}
-      </section>}
-      <Evaluation />
-    </main>
+          <footer className="workspace-footer"><span><LockKeyhole size={14} aria-hidden="true" />{offlineApp ? 'App available offline after model download' : 'Models download on the first run'}</span><span><ArrowDownToLine size={14} aria-hidden="true" />No account or API key required</span></footer>
+        </>}
+      </main>
+    </div>
   </div>;
 }

@@ -1,4 +1,4 @@
-import { extractClaims, verify, type ExtractedClaim, type SourceDocument } from '@citationguard/engine';
+import { extractClaims, verify, type ExtractedClaim, type RetrievalMethod, type SourceDocument } from '@citationguard/engine';
 import { loadClaimExtractor, loadModels } from '@citationguard/engine/models';
 
 let models: ReturnType<typeof loadModels> | undefined;
@@ -31,7 +31,7 @@ async function selectVerificationModels() {
 
 type Task =
   | { type: 'extract'; answer: string }
-  | { type: 'verify'; documents: SourceDocument[]; answer: string; claims: ExtractedClaim[] };
+  | { type: 'verify'; documents: SourceDocument[]; answer: string; claims: ExtractedClaim[]; retrieval: RetrievalMethod };
 
 self.onmessage = async ({ data }: MessageEvent<Task>) => {
   if (data.type === 'extract') {
@@ -58,14 +58,14 @@ self.onmessage = async ({ data }: MessageEvent<Task>) => {
     progress('Verifying claims…');
     let report;
     try {
-      report = await verify(data.documents, data.answer, data.claims, nli, embedding, 'hybrid', backend);
+      report = await verify(data.documents, data.answer, data.claims, nli, embedding, data.retrieval, backend);
     } catch (error) {
       if (backend !== 'WebGPU') throw error;
       backend = 'WebAssembly';
       progress('Retrying verification with WebAssembly…');
       models = loadModels('wasm', progress);
       const fallback = await models;
-      report = await verify(data.documents, data.answer, data.claims, fallback.nli, fallback.embedding, 'hybrid', backend);
+      report = await verify(data.documents, data.answer, data.claims, fallback.nli, fallback.embedding, data.retrieval, backend);
     }
     self.postMessage({ type: 'report', report });
   } catch (error) {

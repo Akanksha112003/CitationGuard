@@ -6,6 +6,8 @@ CitationGuard checks claims against the sources you provide. It retrieves passag
 
 ![CitationGuard Atlas verification report](docs/workspace.png)
 
+The workspace also supports [dark appearance](docs/workspace-dark.png) and follows the system theme by default.
+
 ## Run locally
 
 Use Node.js 22 and pnpm 12.31.0.
@@ -16,7 +18,9 @@ pnpm --filter @citationguard/engine build
 pnpm dev:web
 ```
 
-Open http://localhost:5173. Paste sources or upload TXT and text-based PDFs, or choose one of three examples. Enter an answer, optionally extract and edit claims, then select **Verify claims**. The first verification downloads model weights. Your documents and answer stay in the browser. Filter claims by verdict and export the report as JSON or Markdown.
+Open http://localhost:5173. Paste sources, drop TXT or text-based PDF files onto the upload area, or choose one of three examples. Enter an answer, optionally review, edit, add, or remove claims, then select **Verify claims**. Choose hybrid, lexical, or semantic retrieval before starting. The first verification downloads model weights. Your documents and answer stay in the browser.
+
+Search the evidence review by claim, source name, or passage. Filter by verdict, copy an individual quotation, or export the report as JSON, Markdown, or CSV. CSV includes the strongest retrieved passage per claim. The Benchmark view shows the measured comparison between retrieval methods.
 
 The production build caches its application files. After a successful online verification, you can reopen the app and verify offline while the browser retains the cached files and models. Select **Save locally** to save your sources, answer, and edited claims in IndexedDB. Use **Remove saved workspace** to clear that copy.
 
