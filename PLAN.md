@@ -60,3 +60,4 @@ Use a focused product introduction with a direct link to the verification worksp
 - Provide ready-to-copy incident source text and an answer in Docs. Keep the filenames when opening the example from the verification workspace.
 - Add a procurement case that compares a planning estimate, signed terms, and conflicting backup retention records.
 - Verify both cases with the actual models and test copying the full sample into the workspace.
+  Add plain-language help for claim splitting and retrieval directly in the workspace and guide.
