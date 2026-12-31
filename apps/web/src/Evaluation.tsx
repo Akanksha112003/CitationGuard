@@ -8,7 +8,7 @@ export function Evaluation() {
     </p>
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
-        <thead><tr>{['Retrieval', 'Recall@4', 'MRR', 'Accuracy', 'Macro F1'].map(label =>
+        <thead><tr>{['Retrieval', 'Recall@4', 'MRR', 'Accuracy', 'Macro F1', 'Verification time'].map(label =>
           <th key={label} className="border-b border-slate-200 p-2" scope="col">{label}</th>)}</tr></thead>
         <tbody>{benchmark.rows.map(row => <tr key={row.method}>
           <th className="p-2 capitalize" scope="row">{row.method}</th>
@@ -16,11 +16,12 @@ export function Evaluation() {
           <td className="p-2">{row.mrr.toFixed(3)}</td>
           <td className="p-2">{(row.accuracy * 100).toFixed(1)}%</td>
           <td className="p-2">{row.macroF1.toFixed(3)}</td>
+          <td className="p-2">{(row.verificationMs / 1000).toFixed(2)} s</td>
         </tr>)}</tbody>
       </table>
     </div>
     <p className="mt-2 text-sm text-slate-600">
-      Semantic and hybrid retrieval found more labelled passages. Similar passages about other entities sometimes produced incorrect verdicts.
+      Verification time measures the full dataset with models already loaded. This synthetic dataset measures a limited set of claims.
     </p>
   </details>;
 }

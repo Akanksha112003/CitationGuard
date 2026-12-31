@@ -214,6 +214,7 @@ export function App() {
       </fieldset>}
       <button className={button + ' bg-slate-800 text-white'} disabled={busy || !hasSource || !answer.trim() || typeof Worker === 'undefined'}
         onClick={run}>Verify claims</button>
+      {typeof Worker === 'undefined' && <p role="alert" className="text-sm text-slate-700">This browser does not support the worker needed for local inference.</p>}
       <div className="flex flex-wrap gap-2">
         <button className={button} disabled={busy || (!hasSource && !answer.trim())} onClick={() => void manageWorkspace('save')}>Save locally</button>
         <button className={button} disabled={busy} onClick={() => void manageWorkspace('restore')}>Restore saved workspace</button>
@@ -227,6 +228,9 @@ export function App() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div><h2 className="font-semibold">Verification report</h2>
             <p className="text-sm text-slate-600">{Math.round(report.summary.groundednessScore * 100)}% grounded · {report.summary.supportedCount} of {report.summary.totalClaims} supported · {report.summary.backendLabel}</p>
+            <p className="text-sm text-slate-600">
+              {report.summary.contradictedCount} contradicted · {report.summary.insufficientEvidenceCount} insufficient evidence · {report.summary.conflictingEvidenceCount} conflicting
+            </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button className={button} onClick={() => exportReport('json')}>Export JSON</button>

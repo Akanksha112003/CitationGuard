@@ -24,6 +24,15 @@ const samples = subjects.flatMap(([name, year, staff, city, sponsor], index) => 
 ].map(([text, expected, passage]) => ({
   text, expected, evidence: passage === undefined ? undefined : index + ':' + passage,
 })));
+const originalClaimCount = samples.length;
+const entitySubstitutions = ['Dublin', 'Helsinki', 'Lisbon'];
+for (const [index, replacement] of entitySubstitutions.entries()) {
+  samples.push({
+    text: subjects[index][0] + ' opened in ' + replacement + '.',
+    expected: 'contradicted',
+    evidence: index + ':0',
+  });
+}
 
 const { embedding, nli } = await loadModels();
 const chunks = chunkDocuments(documents);
@@ -53,12 +62,18 @@ for (const method of ['lexical', 'semantic', 'hybrid']) {
   rows.push({
     method, recallAt4: recall / labeled.length, mrr: reciprocal / labeled.length,
     accuracy: samples.filter((sample, i) => sample.expected === actual[i]).length / samples.length,
+    originalCaseAccuracy: samples.slice(0, originalClaimCount)
+      .filter((sample, i) => sample.expected === actual[i]).length / originalClaimCount,
     macroF1: f1.reduce((sum, score) => sum + score, 0) / f1.length,
     retrievalMs, verificationMs: report.summary.durationMs,
     errors: samples.flatMap((sample, i) => sample.expected === actual[i] ? [] : [{ ...sample, actual: actual[i] }]),
   });
   console.log(method, 'complete');
 }
-const result = { claims: samples.length, evidenceLabeledClaims: samples.filter(sample => sample.evidence).length, rows };
+const result = {
+  claims: samples.length, originalClaims: originalClaimCount,
+  evidenceLabeledClaims: samples.filter(sample => sample.evidence).length,
+  runtime: { node: process.version, platform: process.platform, architecture: process.arch }, rows,
+};
 await writeFile(new URL('./results.json', import.meta.url), JSON.stringify(result, null, 2) + '\n');
 console.table(rows.map(({ errors, ...scores }) => ({ ...scores, errors: errors.length })));
