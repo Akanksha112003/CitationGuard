@@ -1,18 +1,76 @@
-import { verify, type ExtractedClaim, type SourceDocument } from '@citationguard/engine';
-import { loadModels } from '@citationguard/engine/models';
+import { extractClaims, verify, type ExtractedClaim, type SourceDocument } from '@citationguard/engine';
+import { loadClaimExtractor, loadModels } from '@citationguard/engine/models';
 
 let models: ReturnType<typeof loadModels> | undefined;
+let extractor: ReturnType<typeof loadClaimExtractor> | undefined;
+let backend = 'WebAssembly';
 const progress = (text: string) => self.postMessage({ type: 'status', text });
 
-self.onmessage = async ({ data }: MessageEvent<{ documents: SourceDocument[]; answer: string; claims: ExtractedClaim[] }>) => {
+async function selectVerificationModels() {
+  if ('gpu' in navigator) {
+    try {
+      const model = await loadModels('webgpu', progress);
+      const passage = 'Project Atlas employed 12 engineers in 2022.';
+      const cases = [
+        ['Atlas employed 12 engineers in 2022.', 'entailment'],
+        ['Atlas employed 15 engineers in 2022.', 'contradiction'],
+        ['Atlas opened a branch in Italy in 2022.', 'neutral'],
+      ] as const;
+      for (const [claim, label] of cases) {
+        const scores = await model.nli.classify(passage, claim);
+        if (scores[label] < 0.8) throw new Error('WebGPU model failed its startup check.');
+      }
+      backend = 'WebGPU';
+      return model;
+    } catch {
+      progress('WebGPU could not run reliably. Loading WebAssembly…');
+    }
+  }
+  return loadModels('wasm', progress);
+}
+
+type Task =
+  | { type: 'extract'; answer: string }
+  | { type: 'verify'; documents: SourceDocument[]; answer: string; claims: ExtractedClaim[] };
+
+self.onmessage = async ({ data }: MessageEvent<Task>) => {
+  if (data.type === 'extract') {
+    try {
+      extractor ??= loadClaimExtractor('wasm', event => {
+        if (event.status === 'progress') progress(event.file + ' · ' + Math.round(event.progress) + '%');
+      });
+      const extract = await extractor;
+      progress('Extracting claims…');
+      const claims = await extract(data.answer);
+      const notice = claims.some(claim => claim.method === 'smollm2') ? 'Review the proposed claim splits.'
+        : 'No proposed split passed validation. You can edit the extracted claims.';
+      self.postMessage({ type: 'claims', claims, notice });
+    } catch {
+      extractor = undefined;
+      self.postMessage({ type: 'claims', claims: extractClaims(data.answer),
+        notice: 'SmolLM2 could not run. Loaded the deterministic claims.' });
+    }
+    return;
+  }
   try {
-    models ??= loadModels('wasm', progress);
+    models ??= selectVerificationModels();
     const { nli, embedding } = await models;
     progress('Verifying claims…');
-    const report = await verify(data.documents, data.answer, data.claims, nli, embedding, 'hybrid', 'WebAssembly');
+    let report;
+    try {
+      report = await verify(data.documents, data.answer, data.claims, nli, embedding, 'hybrid', backend);
+    } catch (error) {
+      if (backend !== 'WebGPU') throw error;
+      backend = 'WebAssembly';
+      progress('Retrying verification with WebAssembly…');
+      models = loadModels('wasm', progress);
+      const fallback = await models;
+      report = await verify(data.documents, data.answer, data.claims, fallback.nli, fallback.embedding, 'hybrid', backend);
+    }
     self.postMessage({ type: 'report', report });
   } catch (error) {
     models = undefined;
+    backend = 'WebAssembly';
     self.postMessage({ type: 'error', text: error instanceof Error ? error.message : String(error) });
   }
 };

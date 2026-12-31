@@ -33,3 +33,4 @@ export async function loadModels(device?: 'webgpu' | 'wasm', status?: (message: 
   };
   return { embedding, nli };
 }
+export { loadClaimExtractor } from './smollm.js';
