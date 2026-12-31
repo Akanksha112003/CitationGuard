@@ -53,3 +53,10 @@ Use a focused product introduction with a direct link to the verification worksp
 - Provide a subject and message form that opens a Gmail draft addressed to the project contact. The sender reviews and sends it in Gmail.
 - Add a structured footer with product and support links. Expand the landing page with a compact verdict guide and short motion tied to scrolling, with reduced-motion support.
 - Verify desktop and mobile navigation, input validation, the Gmail recipient and encoded draft fields, and the existing offline workspace.
+
+## M08 · Multi-document examples
+
+- Replace the landing walkthrough with an incident review that distinguishes partial improvement, full recovery, response-time metrics, and an unsupported root-cause claim.
+- Provide ready-to-copy incident source text and an answer in Docs. Keep the filenames when opening the example from the verification workspace.
+- Add a procurement case that compares a planning estimate, signed terms, and conflicting backup retention records.
+- Verify both cases with the actual models and test copying the full sample into the workspace.

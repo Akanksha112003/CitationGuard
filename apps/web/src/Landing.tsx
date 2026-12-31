@@ -5,22 +5,26 @@ import { VerdictGuide } from './HelpPages';
 import './styles/landing.css';
 
 const samples = [
-  { id: 'launch', tab: 'Launch year', claim: 'Project Atlas launched in 2022.', highlight: '2022', verdict: 'Supported',
-    state: 'supported', icon: Check, reason: 'The source gives the same launch year.' },
-  { id: 'team', tab: 'Team size', claim: 'Project Atlas launched with 15 engineers.', highlight: '12 engineers', verdict: 'Contradicted',
-    state: 'contradicted', icon: X, reason: 'The source says 12 engineers.' },
-  { id: 'owner', tab: 'Acquisition', claim: 'Microsoft acquired Project Atlas in 2024.', highlight: '', verdict: 'Insufficient evidence',
-    state: 'insufficient_evidence', icon: CircleHelp, reason: 'The source does not mention an acquisition.' },
+  { id: 'recovery', tab: 'Recovery time', claim: 'Harbor Checkout recovered completely after 14 minutes.',
+    title: 'Incident review', passage: 'Harbor Checkout was fully restored after 28 minutes.', highlight: '28 minutes',
+    context: 'The status update reported the first improvement at 14 minutes.',
+    verdict: 'Contradicted', state: 'contradicted', icon: X, reason: 'The first improvement came before full recovery.' },
+  { id: 'latency', tab: 'Response time', claim: 'After recovery, Harbor Checkout had a 95th percentile latency of 410 milliseconds.',
+    title: 'Recovery monitoring notes', passage: 'After Harbor Checkout recovered, its 95th percentile response time was 410 milliseconds.',
+    highlight: '410 milliseconds', context: 'The same notes report a median of 180 milliseconds.',
+    verdict: 'Supported', state: 'supported', icon: Check, reason: 'The claim matches the percentile and the measurement window.' },
+  { id: 'cause', tab: 'Root cause', claim: 'A DNS provider outage caused the Harbor Checkout incident.',
+    title: 'Incident review', passage: 'The team isolated the failing queue consumer and switched routing to the backup worker pool.',
+    highlight: '', context: 'The three reports describe impact, mitigation, and recovery.',
+    verdict: 'Insufficient evidence', state: 'insufficient_evidence', icon: CircleHelp, reason: 'The reports do not establish a DNS provider outage.' },
 ] as const;
-
-const source = 'Project Atlas launched in 2022 with 12 engineers and an initial budget of $500,000.';
 
 export function Landing() {
   const [active, setActive] = useState(0);
   const [replay, setReplay] = useState(0);
   const sample = samples[active];
   const Icon = sample.icon;
-  const [before, after] = sample.highlight ? source.split(sample.highlight) : [source, ''];
+  const [before, after] = sample.highlight ? sample.passage.split(sample.highlight) : [sample.passage, ''];
 
   return <div className="landing" id="home">
     <a className="skip-link" href="#landing-main">Skip to content</a>
@@ -38,7 +42,7 @@ export function Landing() {
         </div>
         <section id="demo" className="trace" aria-labelledby="trace-title">
           <div className="trace-heading">
-            <div><h2 id="trace-title">Follow the evidence</h2><p>Project Atlas example</p></div>
+            <div><h2 id="trace-title">Follow the evidence</h2><p>Harbor Checkout incident · three reports</p></div>
             <button className="trace-replay" aria-label="Replay evidence animation" onClick={() => setReplay(current => current + 1)}>
               <RotateCcw size={17} aria-hidden="true" />
             </button>
@@ -53,8 +57,9 @@ export function Landing() {
             <div className="trace-claim"><span>Claim</span><p>{sample.claim}</p></div>
             <div className="trace-connection" aria-hidden="true"><i /></div>
             <figure className="trace-source">
-              <figcaption><FileText size={15} aria-hidden="true" />Project brief</figcaption>
+              <figcaption><FileText size={15} aria-hidden="true" />{sample.title}</figcaption>
               <blockquote>{before}{sample.highlight && <mark>{sample.highlight}</mark>}{after}</blockquote>
+              <p className="trace-context">{sample.context}</p>
               <div className="trace-scan" aria-hidden="true" />
             </figure>
             <div className="trace-connection second" aria-hidden="true"><i /></div>

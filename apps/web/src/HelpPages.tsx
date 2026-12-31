@@ -1,5 +1,7 @@
-import { ArrowRight, ArrowUpRight, ChevronDown, Mail } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRight, ArrowUpRight, ChevronDown, Copy, Mail } from 'lucide-react';
 import { contactAddress, SiteFooter, SiteHeader } from './Site';
+import { examples } from './examples';
 
 const steps = [
   ['Add sources', 'Open the workspace. Paste a passage or upload TXT and PDF files. A good source directly mentions the people, numbers, or dates in the answer.'],
@@ -21,6 +23,33 @@ export function VerdictGuide() {
   </dl>;
 }
 
+function CopyExample() {
+  const incident = examples.incident;
+  const [status, setStatus] = useState('');
+  const source = (incident.documents ?? []).map(doc => doc.text).join('\n\n');
+  async function copy(label: string, text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus(label + ' copied.');
+    } catch {
+      setStatus('Clipboard access is unavailable. Select the text below and copy it.');
+    }
+  }
+  return <section className="guide-example" aria-labelledby="copy-example-title">
+    <h2 id="copy-example-title">Try an incident review</h2>
+    <p>Paste the sources and answer into their matching fields, then verify. Look for the difference between the first improvement and full recovery.</p>
+    <div className="copy-example-grid">
+      <div><div className="copy-example-heading"><h3>Source text</h3><button className="button compact" onClick={() => void copy('Sources', source)}><Copy size={14} aria-hidden="true" />Copy sources</button></div>
+        <pre tabIndex={0} aria-label="Example source text">{source}</pre></div>
+      <div><div className="copy-example-heading"><h3>Answer</h3><button className="button compact" onClick={() => void copy('Answer', incident.answer)}><Copy size={14} aria-hidden="true" />Copy answer</button></div>
+        <pre tabIndex={0} aria-label="Example answer">{incident.answer}</pre></div>
+    </div>
+    <p role="status">{status}</p>
+    <p>To see filenames on the citations, choose <strong>Incident review across three reports</strong> from Load example in the workspace.</p>
+    <a className="landing-demo-link" href="#workspace">Open workspace <ArrowRight size={16} aria-hidden="true" /></a>
+  </section>;
+}
+
 export function Guide() {
   return <div className="landing">
     <a className="skip-link" href="#docs-content">Skip to guide</a>
@@ -38,6 +67,7 @@ export function Guide() {
           <p className="guide-callout">A groundedness score of 75% means three out of four claims were supported by the supplied documents.</p>
         </section>
       </div>
+      <CopyExample />
       <section className="guide-faq" aria-labelledby="guide-faq"><h2 id="guide-faq">Common questions</h2>
         <details><summary>Can I use it offline?<ChevronDown size={16} aria-hidden="true" /></summary><p>Yes, after the app and models have been downloaded. Run verification once while online, then use the same browser. If the browser clears its cache, download the models again.</p></details>
         <details><summary>Why did a PDF upload fail?<ChevronDown size={16} aria-hidden="true" /></summary><p>The PDF needs selectable text and must be 15 MB or smaller. For a scanned document, run text recognition before uploading or paste the extracted text.</p></details>

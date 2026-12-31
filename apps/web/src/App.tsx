@@ -43,6 +43,7 @@ export function App() {
   const [source, setSource] = useState('');
   const [answer, setAnswer] = useState('');
   const [files, setFiles] = useState<SourceDocument[]>([]);
+  const [exampleContext, setExampleContext] = useState('');
   const [claims, setClaims] = useState<ExtractedClaim[] | null>(null);
   const [retrieval, setRetrieval] = useState<RetrievalMethod>('hybrid');
   const [report, setReport] = useState<VerificationReport>();
@@ -148,6 +149,7 @@ export function App() {
         const saved = await restoreWorkspace();
         if (saved) {
           setSource(saved.source); setAnswer(saved.answer); setFiles(saved.files);
+          setExampleContext('');
           setClaims((saved.claimsEdited ?? Boolean(saved.claims.length)) ? saved.claims : null);
           setRetrieval(saved.retrieval ?? 'hybrid');
           setReport(undefined);
@@ -167,7 +169,8 @@ export function App() {
   function loadExample(key: string) {
     const example = examples[key as keyof typeof examples];
     if (!example) return;
-    setSource(example.source); setAnswer(example.answer); setFiles([]); setClaims(null);
+    setSource(example.source ?? ''); setAnswer(example.answer); setFiles(example.documents ?? []); setClaims(null);
+    setExampleContext(example.context ?? '');
     setReport(undefined); clearFeedback();
   }
 
@@ -216,6 +219,7 @@ export function App() {
               </details>
             </div>
           </div>
+          {exampleContext && <p className="example-context">{exampleContext}</p>}
           <div className="workspace-layout">
             <div className="draft">
               <fieldset disabled={busy} className="panel editor-panel" aria-labelledby="sources-heading">

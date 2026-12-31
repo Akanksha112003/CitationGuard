@@ -57,6 +57,7 @@ main { max-width: 1500px; margin: 0 auto; padding: 30px 34px 22px; }
 .page-heading { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; margin-bottom: 23px; }
 .page-heading h1, .benchmark h1 { font: 700 clamp(29px, 3.3vw, 44px)/1.1 "Aptos Display", "Segoe UI", system-ui, sans-serif; letter-spacing: -.052em; }
 .page-heading p, .benchmark > p { margin-top: 8px; color: var(--muted); }
+.example-context { max-width: 74ch; margin: -8px 0 16px; color: var(--muted); font-size: 14px; }
 .page-actions, .run-actions, .claim-actions, .report-export { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
 .button, .example-control, .retrieval-control { display: inline-flex; justify-content: center; align-items: center; gap: 7px; min-height: 39px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); background: var(--panel); font-size: 13px; font-weight: 650; white-space: nowrap; }
 .button:hover:not(:disabled), .upload-zone:hover:not(:disabled), .icon-button:hover:not(:disabled) { background: var(--subtle); border-color: var(--accent); }
