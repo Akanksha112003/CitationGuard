@@ -181,6 +181,12 @@
 .guide-example h2 { font-size: 22px; font-weight: 720; letter-spacing: -.027em; }
 .guide-example > p { margin-block: 7px; color: var(--muted); font-size: 14px; }
 .guide-example > p[role="status"]:empty { display: none; }
+.example-start { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 13px; margin: 13px 0 20px; }
+.example-start p { max-width: 52ch; color: var(--muted); font-size: 13px; }
+.example-manual-title { font-size: 15px; font-weight: 700; }
+.example-notes { margin-bottom: 18px; color: var(--muted); font-size: 14px; }
+.example-notes summary { color: var(--accent-ink); font-weight: 650; }
+.example-notes ul { margin-top: 6px; padding-inline-start: 20px; list-style: disc; }
 .guide-example .landing-demo-link { color: var(--accent-ink); }
 .copy-example-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
 .copy-example-grid > div { min-width: 0; padding: 11px; background: var(--subtle); border: 1px solid var(--line); border-radius: 6px; }
@@ -198,3 +204,4 @@
 .guide-settings p, .guide-modes { margin-top: 6px; color: var(--muted); font-size: 14px; }
 .guide-modes { display: grid; gap: 5px; padding-left: 20px; list-style: disc; }
 .copy-steps { margin-block: 8px 12px; color: var(--muted); font-size: 14px; gap: 5px; }
+.manual-example-link { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; }

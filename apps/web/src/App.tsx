@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BarChart3, ChevronDown, FileText, LayoutDashboard, Plus, ShieldCheck, Trash2, Upload, X } from 'lucide-react';
 import { extractClaims, type ExtractedClaim, type RetrievalMethod, type SourceDocument, type VerificationReport } from '@citationguard/engine';
 import { Evaluation } from './Evaluation';
@@ -44,7 +44,7 @@ async function readDocument(file: File): Promise<SourceDocument> {
   }
 }
 
-export function App() {
+export function App({ loadInterview = false }: { loadInterview?: boolean }) {
   const [view, setView] = useState<'workspace' | 'benchmark'>('workspace');
   const [source, setSource] = useState('');
   const [answer, setAnswer] = useState('');
@@ -54,12 +54,14 @@ export function App() {
   const [retrieval, setRetrieval] = useState<RetrievalMethod>('hybrid');
   const [report, setReport] = useState<VerificationReport>();
   const [status, setStatus] = useState('');
+  const [modelDetail, setModelDetail] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [offlineApp, setOfflineApp] = useState(false);
   const [workerBusy, setWorkerBusy] = useState(false);
   const [overDrop, setOverDrop] = useState(false);
   const worker = useRef<Worker | null>(null);
+  const interviewLoaded = useRef(false);
   const upload = useRef<HTMLInputElement>(null);
   const storage = useRef<HTMLDetailsElement>(null);
   const busy = Boolean(status);
@@ -78,6 +80,7 @@ export function App() {
   function finishWorker() {
     setWorkerBusy(false);
     setStatus('');
+    setModelDetail('');
   }
 
   function startWorker(task: { type: 'extract'; answer: string } |
@@ -85,12 +88,13 @@ export function App() {
     clearFeedback();
     setReport(undefined);
     setWorkerBusy(true);
-    setStatus(task.type === 'extract' ? 'Loading SmolLM2…' : 'Loading verification models…');
+    setStatus(task.type === 'extract' ? 'Starting claim splitting…' : 'Starting verification…');
+    setModelDetail('');
     try {
       const instance = worker.current ??= new Worker(new URL('./verify.worker.ts', import.meta.url), { type: 'module' });
       instance.onmessage = ({ data }) => {
         if (worker.current !== instance) return;
-        if (data.type === 'status') setStatus(data.text);
+        if (data.type === 'status') { setStatus(data.text); setModelDetail(data.detail ?? ''); }
         if (data.type === 'report') { setReport(data.report); finishWorker(); }
         if (data.type === 'claims') { setClaims(data.claims); setNotice(data.notice ?? ''); finishWorker(); }
         if (data.type === 'error') { setError(data.text); finishWorker(); }
@@ -172,13 +176,26 @@ export function App() {
     }
   }
 
-  function loadExample(key: string) {
+  const loadExample = useCallback((key: string) => {
     const example = examples[key as keyof typeof examples];
     if (!example) return;
     setSource(example.source ?? ''); setAnswer(example.answer); setFiles(example.documents ?? []); setClaims(null);
     setExampleContext(example.context ?? '');
-    setReport(undefined); clearFeedback();
-  }
+    setReport(undefined); setError(''); setNotice('');
+    if (key === 'interview') {
+      setRetrieval('hybrid');
+      setView('workspace');
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!loadInterview) {
+      interviewLoaded.current = false;
+    } else if (!interviewLoaded.current && !busy) {
+      interviewLoaded.current = true;
+      loadExample('interview');
+    }
+  }, [loadInterview, busy, loadExample]);
 
   function updateClaims(next: ExtractedClaim[]) {
     setClaims(next);
@@ -280,7 +297,7 @@ export function App() {
                 </div>
                 <p className="control-help run-help" id="retrieval-help">{evidenceHelp[retrieval]}</p>
               </div>
-              {status && <p className="feedback" role="status">{status}</p>}
+              {status && <div className="feedback" role="status"><strong>{status}</strong>{modelDetail && <p>{modelDetail}</p>}</div>}
               {notice && <p className="feedback" role="status">{notice}</p>}
               {error && <p className="feedback error" role="alert">{error}</p>}
               {typeof Worker === 'undefined' && <p className="feedback error" role="alert">This browser does not support local inference workers.</p>}

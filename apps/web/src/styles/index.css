@@ -107,6 +107,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .run-help { flex-basis: 100%; margin-inline: 5px; }
 .feedback { margin: 0; padding: 9px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; color: var(--muted); overflow-wrap: anywhere; font-size: 13px; }
 .feedback.error { color: var(--red); }
+.feedback strong { color: var(--ink); font-weight: 650; }
+.feedback p { margin-top: 4px; }
 .review-empty { min-height: 448px; display: grid; place-content: center; justify-items: center; gap: 9px; padding: 24px; text-align: center; }
 .review-empty h3 { font-size: 20px; font-weight: 700; letter-spacing: -.025em; }
 .review-empty p { max-width: 34ch; color: var(--muted); font-size: 14px; }
