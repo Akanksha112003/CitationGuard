@@ -1,12 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Evaluation } from './Evaluation';
 import { ShieldCheck } from 'lucide-react';
 import { extractClaims, type ExtractedClaim, type SourceDocument, type VerificationReport } from '@citationguard/engine';
 
-const example = {
-  source: 'Project Atlas launched in 2022 with 12 engineers and an initial budget of $500,000.',
-  answer: 'Project Atlas launched in 2022. Project Atlas launched with 15 engineers. The initial budget for Project Atlas was $500,000. Microsoft acquired Project Atlas in 2024.',
-};
+import { examples } from './examples';
+import { prepareOfflineApp } from './offline';
+import { clearWorkspace, restoreWorkspace, saveWorkspace } from './workspace';
 const verdicts = {
   supported: ['Supported', 'text-green-800'],
   contradicted: ['Contradicted', 'text-red-800'],
@@ -52,28 +51,30 @@ export function App() {
   const [report, setReport] = useState<VerificationReport>();
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [offlineApp, setOfflineApp] = useState(false);
+  const [filter, setFilter] = useState('all');
   const worker = useRef<Worker | null>(null);
   const busy = Boolean(status);
   const hasSource = Boolean(source.trim() || files.length);
   const button = 'rounded border border-slate-300 px-3 py-2 text-sm font-medium disabled:opacity-50';
   const input = 'mt-2 w-full rounded border border-slate-300 bg-white p-3 text-sm';
 
-  function run() {
-    const selectedClaims = (claims.length ? claims : extractClaims(answer))
-      .filter(claim => claim.text.trim());
-    if (!selectedClaims.length) {
-      setError('Enter at least one claim.');
-      return;
-    }
-    setClaims(selectedClaims);
+  useEffect(() => { void prepareOfflineApp().then(setOfflineApp); }, []);
+
+  function startWorker(task: { type: 'extract'; answer: string } |
+    { type: 'verify'; documents: SourceDocument[]; answer: string; claims: ExtractedClaim[] }) {
     setError('');
+    setNotice('');
     setReport(undefined);
-    setStatus('Loading local models…');
+    setFilter('all');
+    setStatus(task.type === 'extract' ? 'Loading SmolLM2…' : 'Loading local models…');
     try {
       worker.current ??= new Worker(new URL('./verify.worker.ts', import.meta.url), { type: 'module' });
       worker.current.onmessage = ({ data }) => {
         if (data.type === 'status') setStatus(data.text);
         if (data.type === 'report') { setReport(data.report); setStatus(''); }
+        if (data.type === 'claims') { setClaims(data.claims); setNotice(data.notice ?? ''); setStatus(''); }
         if (data.type === 'error') { setError(data.text); setStatus(''); }
       };
       worker.current.onerror = () => {
@@ -82,19 +83,66 @@ export function App() {
         setStatus('');
         setError('The verification worker stopped. Try running verification again.');
       };
-      const documents = source.trim() ? [{ id: 'pasted', name: 'Pasted source', text: source }, ...files] : files;
-      worker.current.postMessage({ documents, answer, claims: selectedClaims });
+      worker.current.postMessage(task);
     } catch (err) {
       setStatus('');
       setError(String(err));
     }
   }
 
-  function exportReport() {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }));
+  function run() {
+    const selectedClaims = (claims.length ? claims : extractClaims(answer)).filter(claim => claim.text.trim());
+    if (!selectedClaims.length) {
+      setError('Enter at least one claim.');
+      return;
+    }
+    setClaims(selectedClaims);
+    const documents = source.trim() ? [{ id: 'pasted', name: 'Pasted source', text: source }, ...files] : files;
+    startWorker({ type: 'verify', documents, answer, claims: selectedClaims });
+  }
+
+  async function manageWorkspace(action: 'save' | 'restore' | 'clear') {
+    setStatus('Updating saved workspace…');
+    setError('');
+    setNotice('');
+    try {
+      if (action === 'save') {
+        await saveWorkspace({ source, answer, files, claims });
+        setNotice('Workspace saved in this browser.');
+      } else if (action === 'restore') {
+        const saved = await restoreWorkspace();
+        if (saved) {
+          setSource(saved.source); setAnswer(saved.answer); setFiles(saved.files); setClaims(saved.claims);
+          setReport(undefined);
+        }
+        setNotice(saved ? 'Saved workspace restored.' : 'There is no saved workspace.');
+      } else {
+        await clearWorkspace();
+        setNotice('Saved workspace removed from this browser.');
+      }
+    } catch {
+      setError('Browser storage is unavailable or full.');
+    } finally {
+      setStatus('');
+    }
+  }
+
+  function exportReport(format: 'json' | 'md') {
+    if (!report) return;
+    const markdown = ['# CitationGuard verification report',
+      'Groundedness: ' + Math.round(report.summary.groundednessScore * 100) + '%',
+      ...report.results.flatMap(result => [
+        '## ' + verdicts[result.verdict][0], result.claim.text, result.explanation,
+        ...result.evidence.flatMap(({ chunk }) => [
+          chunk.documentName + (chunk.pageNumber ? ', page ' + chunk.pageNumber : ''),
+          chunk.text.split(/\r?\n/).map(line => '> ' + line).join('\n'),
+        ]),
+      ])].join('\n\n');
+    const content = format === 'json' ? JSON.stringify(report, null, 2) : markdown;
+    const url = URL.createObjectURL(new Blob([content], { type: format === 'json' ? 'application/json' : 'text/markdown' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'citationguard-report.json';
+    link.download = 'citationguard-report.' + format;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -111,9 +159,16 @@ export function App() {
           <h1 className="text-xl font-semibold">Verify claims against your sources</h1>
           <p className="mt-1 text-sm text-slate-600">Documents stay in your browser. The first run downloads the verification models.</p>
         </div>
-        <button className={button} disabled={busy} onClick={() => {
-          setSource(example.source); setAnswer(example.answer); setFiles([]); setClaims([]); setReport(undefined); setError('');
-        }}>Load Atlas example</button>
+        <label className="text-sm">Load an example
+          <select className="ml-2 rounded border border-slate-300 bg-white p-2" disabled={busy} value="" onChange={event => {
+            const example = examples[event.target.value as keyof typeof examples];
+            if (!example) return;
+            setSource(example.source); setAnswer(example.answer); setFiles([]); setClaims([]); setReport(undefined); setError('');
+          }}>
+            <option value="">Choose an example</option>
+            {Object.entries(examples).map(([key, example]) => <option key={key} value={key}>{example.name}</option>)}
+          </select>
+        </label>
       </div>
       <fieldset disabled={busy} className="grid gap-4 md:grid-cols-2">
         <section className="rounded border border-slate-200 bg-white p-4">
@@ -145,6 +200,8 @@ export function App() {
           <button disabled={!answer.trim()} className={button} onClick={() => {
             setClaims(extractClaims(answer)); setReport(undefined);
           }}>Extract editable claims</button>
+          <button disabled={!answer.trim() || typeof Worker === 'undefined'} className={button + ' ml-2 mt-2'}
+            onClick={() => startWorker({ type: 'extract', answer })}>Extract with SmolLM2 (optional)</button>
         </section>
       </fieldset>
       {claims.length > 0 && <fieldset disabled={busy} className="space-y-2">
@@ -157,16 +214,32 @@ export function App() {
       </fieldset>}
       <button className={button + ' bg-slate-800 text-white'} disabled={busy || !hasSource || !answer.trim() || typeof Worker === 'undefined'}
         onClick={run}>Verify claims</button>
+      <div className="flex flex-wrap gap-2">
+        <button className={button} disabled={busy || (!hasSource && !answer.trim())} onClick={() => void manageWorkspace('save')}>Save locally</button>
+        <button className={button} disabled={busy} onClick={() => void manageWorkspace('restore')}>Restore saved workspace</button>
+        <button className={button} disabled={busy} onClick={() => void manageWorkspace('clear')}>Remove saved workspace</button>
+      </div>
+      {offlineApp && <p className="text-sm text-slate-600">App files cached. Models can be reused offline after a successful run.</p>}
       {status && <p role="status" className="break-all text-sm text-slate-700">{status}</p>}
+      {notice && <p role="status" className="text-sm text-slate-700">{notice}</p>}
       {error && <p role="alert" className="break-words text-sm text-red-800">{error}</p>}
       {report && <section className="space-y-3" aria-label="Verification report">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div><h2 className="font-semibold">Verification report</h2>
             <p className="text-sm text-slate-600">{Math.round(report.summary.groundednessScore * 100)}% grounded · {report.summary.supportedCount} of {report.summary.totalClaims} supported · {report.summary.backendLabel}</p>
           </div>
-          <button className={button} onClick={exportReport}>Export JSON</button>
+          <div className="flex flex-wrap gap-2">
+            <button className={button} onClick={() => exportReport('json')}>Export JSON</button>
+            <button className={button} onClick={() => exportReport('md')}>Export Markdown</button>
+          </div>
         </div>
-        {report.results.map(result => <article key={result.claim.id} className="rounded border border-slate-200 bg-white p-4">
+        <label className="text-sm">Filter verdicts
+          <select className="ml-2 rounded border border-slate-300 bg-white p-2" value={filter} onChange={event => setFilter(event.target.value)}>
+            <option value="all">All verdicts</option>
+            {Object.entries(verdicts).map(([key, [label]]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </label>
+        {report.results.filter(result => filter === 'all' || result.verdict === filter).map(result => <article key={result.claim.id} className="rounded border border-slate-200 bg-white p-4">
           <p className={'text-sm font-semibold ' + verdicts[result.verdict][1]}>{verdicts[result.verdict][0]}</p>
           <h3 className="my-1 font-medium">{result.claim.text}</h3>
           <p className="text-sm text-slate-600">{result.explanation}</p>

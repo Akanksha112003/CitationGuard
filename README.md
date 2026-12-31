@@ -16,7 +16,9 @@ pnpm --filter @citationguard/engine build
 pnpm dev:web
 ```
 
-Open http://localhost:5173. Paste sources or upload TXT and text-based PDFs. Enter an answer, optionally extract and edit the claims, then select **Verify claims**. The first verification downloads model weights. Your documents and answer stay in the browser. Cached weights can be reused where browser storage permits. Export the report as JSON.
+Open http://localhost:5173. Paste sources or upload TXT and text-based PDFs, or choose one of three examples. Enter an answer, optionally extract and edit claims, then select **Verify claims**. The first verification downloads model weights. Your documents and answer stay in the browser. Filter claims by verdict and export the report as JSON or Markdown.
+
+The production build caches its application files. After a successful online verification, you can reopen the app and verify offline while the browser retains the cached files and models. Select **Save locally** to save your sources, answer, and edited claims in IndexedDB. Use **Remove saved workspace** to clear that copy.
 
 For the optional local NestJS API, run `pnpm build` and `pnpm --filter @citationguard/api start`. Swagger is at http://localhost:3001/api/docs. The verification request accepts `answer` and `documents`, where each document contains `name` and `text`.
 
@@ -34,7 +36,7 @@ flowchart LR
 
 The engine segments sources and answers into sentences. BM25 ranks lexical matches, MiniLM embeddings rank semantic matches by cosine similarity, and reciprocal rank fusion combines both rankings. DeBERTa evaluates each retrieved passage as a premise paired with the claim as its hypothesis. Evidence that crosses the confidence thresholds determines support, contradiction, or conflicting evidence. Otherwise the result is insufficient evidence. Groundedness is the fraction of claims classified as supported.
 
-The browser worker uses WebAssembly. WebGPU produced incorrect Atlas verdicts in the local smoke test and is disabled. The API loads the same ONNX weights through Transformers.js in Node.js.
+The browser worker tries WebGPU when available. It checks support, contradiction, and neutrality on fixed examples before using the runtime, and falls back to WebAssembly when those checks or inference fail. The API loads the same ONNX weights through Transformers.js in Node.js.
 
 ## Evaluation
 
@@ -50,6 +52,6 @@ Semantic and hybrid retrieval recovered more labelled passages but also surfaced
 
 ## Limitations
 
-Sentence extraction can leave compound claims intact. Edit them into individual statements for clearer verdicts. The browser needs initial network access for model weights, and device capabilities and storage affect performance. Scanned PDFs require text extraction upstream. SmolLM2 extraction is future work. CitationGuard evaluates support within the supplied documents.
+Sentence extraction can leave compound claims intact. The optional SmolLM2 download proposes splits of independent factual clauses. CitationGuard accepts only splits that retain the original wording and order, with allowance for punctuation and a coordinating `and`. Edit the remaining compound claims for clearer verdicts. The browser needs initial network access for model weights, and device capabilities and storage affect performance. Scanned PDFs require text extraction upstream. CitationGuard evaluates support within the supplied documents.
 
 See the [technical interview guide](docs/interview-guide.md) for design tradeoffs.
