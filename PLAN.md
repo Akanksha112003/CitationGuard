@@ -41,3 +41,7 @@ Branch: `feat/m04-workspace`. Preserve the deployed M03 baseline and ship this c
 Keep the M04 layout and workflow. Use neutral surfaces and borders in both themes, one strong blue for primary actions and focus, and semantic colors on verdict indicators. Use standard outline icons for navigation and controls, with text labels for panel headings and actions that already explain themselves. Replace the empty-state illustration with a clear instruction. Verify both themes, contrast, responsive widths, and the existing real-model workflow before releasing through `feat/m05-visual-refinement`.
 
 Review text contrast against [WCAG 2.2 Contrast (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) and keep text labels beside verdicts per [Use of Color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html).
+
+## M06 · Landing page and interactive walkthrough
+
+Use a focused product introduction with a direct link to the verification workspace. Build an interactive example based on the measured Atlas demo, with selectable claims and a short, replayable evidence trace. Animate opacity and transforms and provide a static reduced-motion view. Avoid decorative left borders throughout the product. The workspace remains directly available at the #workspace fragment, with the draft retained when navigating between it and the landing page during the session. Verify navigation, themes, reduced motion, desktop and mobile layouts, real verification, offline reload, and CI before release.

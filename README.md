@@ -2,7 +2,9 @@
 
 CitationGuard checks claims against the sources you provide. It retrieves passages, evaluates them with a local natural language inference model, and shows the passages behind each verdict.
 
-[GitHub Pages demo](https://akanksha112003.github.io/CitationGuard/)
+[Interactive walkthrough](https://akanksha112003.github.io/CitationGuard/) · [Open verification workspace](https://akanksha112003.github.io/CitationGuard/#workspace)
+
+![CitationGuard landing page with the interactive evidence walkthrough](docs/landing.png)
 
 ![CitationGuard Atlas verification report](docs/workspace.png)
 
@@ -18,7 +20,7 @@ pnpm --filter @citationguard/engine build
 pnpm dev:web
 ```
 
-Open http://localhost:5173. Paste sources, drop TXT or text-based PDF files onto the upload area, or choose one of three examples. Enter an answer, optionally review, edit, add, or remove claims, then select **Verify claims**. Choose hybrid, lexical, or semantic retrieval before starting. The first verification downloads model weights. Your documents and answer stay in the browser.
+Open http://localhost:5173 and select **Open workspace**. You can also go directly to http://localhost:5173/#workspace. Paste sources, drop TXT or text-based PDF files onto the upload area, or choose one of three examples. Enter an answer, optionally review, edit, add, or remove claims, then select **Verify claims**. Choose hybrid, lexical, or semantic retrieval before starting. The first verification downloads model weights. Your documents and answer stay in the browser.
 
 Search the evidence review by claim, source name, or passage. Filter by verdict, copy an individual quotation, or export the report as JSON, Markdown, or CSV. CSV includes the strongest retrieved passage per claim. The Benchmark view shows the measured comparison between retrieval methods.
 
