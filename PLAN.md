@@ -35,3 +35,9 @@ Branch: `feat/m04-workspace`. Preserve the deployed M03 baseline and ship this c
 - Exercise drag-and-drop, theme persistence, model verification, filters, copy and downloads in the browser. Verify responsive layouts and an offline reload after online setup.
 - Refresh the README screenshots and feature documentation.
 - Push only the feature branch using the verified repository account. Open a PR with the milestone scope, wait for CI, and use an explicit squash message without automatic co-author trailers. Verify the deployed app and contributor sidebar.
+
+## M05 · Visual refinement
+
+Keep the M04 layout and workflow. Use neutral surfaces and borders in both themes, one strong blue for primary actions and focus, and semantic colors on verdict indicators. Use standard outline icons for navigation and controls, with text labels for panel headings and actions that already explain themselves. Replace the empty-state illustration with a clear instruction. Verify both themes, contrast, responsive widths, and the existing real-model workflow before releasing through `feat/m05-visual-refinement`.
+
+Review text contrast against [WCAG 2.2 Contrast (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) and keep text labels beside verdicts per [Use of Color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html).

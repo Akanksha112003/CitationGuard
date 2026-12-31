@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, CircleHelp, Copy, Download, FileCheck2, FileText, Search, X, TriangleAlert } from 'lucide-react';
+import { Check, CircleHelp, Copy, Search, X, TriangleAlert } from 'lucide-react';
 import type { VerificationReport, Verdict } from '@citationguard/engine';
 
 export const verdicts = {
@@ -53,17 +53,12 @@ export function Report({ report, busy }: { report?: VerificationReport; busy: bo
   const active = results.find(result => result.claim.id === selection) ?? results[0];
 
   return <section className="review panel" aria-labelledby="review-title">
-    <div className="panel-heading"><div className="panel-title"><FileCheck2 aria-hidden="true" /><h2 id="review-title">Evidence review</h2></div>
+    <div className="panel-heading"><div className="panel-title"><h2 id="review-title">Evidence review</h2></div>
       {report && <span className="subtle">{report.summary.totalClaims} claims</span>}
     </div>
     {!report ? <div className="review-empty">
-      <div className="review-illustration" aria-hidden="true">
-        <div className="paper paper-back" /><div className="paper paper-front"><FileText size={24} /><i /><i /></div>
-        <div className="paper-check"><Check size={15} /></div>
-      </div>
       <h3>{busy ? 'Preparing the analysis' : 'No analysis yet'}</h3>
       <p>{busy ? 'Results appear here when verification finishes.' : 'Run an analysis to see a verdict for each claim and the source passages behind it.'}</p>
-      <div className="legend">{Object.entries(verdicts).map(([key, item]) => <span key={key}><i className={'verdict-dot ' + key} />{item.label}</span>)}</div>
     </div> : <>
       <div className="report-summary">
         <div><p>Groundedness</p><strong>{Math.round(report.summary.groundednessScore * 100)}<small>%</small></strong></div>
@@ -87,7 +82,7 @@ export function Report({ report, busy }: { report?: VerificationReport; busy: bo
       {active && <div className="evidence">
         <h3>Source passages</h3><p>{active.explanation}</p>
         {active.evidence.map(({ chunk, label }) => <figure key={chunk.id} className="citation">
-          <figcaption><span><FileText size={14} aria-hidden="true" />{chunk.documentName}{chunk.pageNumber ? ' · page ' + chunk.pageNumber : ''}</span>
+          <figcaption><span>{chunk.documentName}{chunk.pageNumber ? ' · page ' + chunk.pageNumber : ''}</span>
             <button className="icon-button" aria-label={'Copy passage from ' + chunk.documentName} onClick={async () => {
               try { await navigator.clipboard.writeText(chunk.text); setMessage('Passage copied.'); }
               catch { setMessage('Copy is unavailable. You can select the passage text.'); }
@@ -96,7 +91,7 @@ export function Report({ report, busy }: { report?: VerificationReport; busy: bo
         </figure>)}
         {message && <p role="status">{message}</p>}
       </div>}
-      <div className="report-export"><Download size={15} aria-hidden="true" /><span>Export</span>
+      <div className="report-export"><span>Export</span>
         {(['json', 'md', 'csv'] as const).map(format => <button key={format} className="button compact" onClick={() => download(report, format)}>
           {format === 'md' ? 'Markdown' : format.toUpperCase()}
         </button>)}

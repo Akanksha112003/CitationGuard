@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, ArrowRight, BarChart3, BookOpen, ChevronDown, FileText, FlaskConical, HardDrive, Layers3, ListChecks, LockKeyhole, PanelLeft, Plus, ScanLine, ShieldCheck, SlidersHorizontal, SunMoon, Trash2, Upload, X } from 'lucide-react';
+import { BarChart3, ChevronDown, FileText, LayoutDashboard, Plus, ShieldCheck, Trash2, Upload, X } from 'lucide-react';
 import { extractClaims, type ExtractedClaim, type RetrievalMethod, type SourceDocument, type VerificationReport } from '@citationguard/engine';
 import { Evaluation } from './Evaluation';
 import { Report } from './Report';
@@ -198,18 +198,18 @@ export function App() {
         <span><strong>CitationGuard</strong><small>Evidence workspace</small></span>
       </div>
       <nav aria-label="Application" className="navigation">
-        <button aria-current={view === 'workspace' ? 'page' : undefined} onClick={() => setView('workspace')}><Layers3 size={17} aria-hidden="true" />Workspace</button>
+        <button aria-current={view === 'workspace' ? 'page' : undefined} onClick={() => setView('workspace')}><LayoutDashboard size={17} aria-hidden="true" />Workspace</button>
         <button aria-current={view === 'benchmark' ? 'page' : undefined} onClick={() => setView('benchmark')}><BarChart3 size={17} aria-hidden="true" />Benchmark</button>
       </nav>
       <div className="sidebar-footer">
-        <a href="https://github.com/Akanksha112003/CitationGuard" target="_blank" rel="noreferrer"><BookOpen size={15} aria-hidden="true" />Project guide <ArrowRight size={13} aria-hidden="true" /></a>
-        <div className="local-engine"><LockKeyhole size={15} aria-hidden="true" /><span><strong>Local inference</strong><small>Sources stay on this device</small></span></div>
+        <a href="https://github.com/Akanksha112003/CitationGuard" target="_blank" rel="noreferrer">Project guide </a>
+        <div className="local-engine"><span><strong>Local inference</strong><small>Sources stay on this device</small></span></div>
       </div>
     </aside>
     <div className="surface">
       <header className="topbar">
-        <div className="breadcrumb"><PanelLeft size={16} aria-hidden="true" /><span>CitationGuard</span><span aria-hidden="true">/</span><strong>{view === 'workspace' ? 'Workspace' : 'Benchmark'}</strong></div>
-        <label className="theme-control"><SunMoon size={17} aria-hidden="true" /><select aria-label="Appearance" value={theme} onChange={event => setTheme(event.target.value as Theme)}>
+        <div className="breadcrumb"><span>CitationGuard</span><span aria-hidden="true">/</span><strong>{view === 'workspace' ? 'Workspace' : 'Benchmark'}</strong></div>
+        <label className="theme-control"><span>Theme</span><select aria-label="Appearance" value={theme} onChange={event => setTheme(event.target.value as Theme)}>
           <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
         </select></label>
       </header>
@@ -218,11 +218,11 @@ export function App() {
           <div className="page-heading">
             <div><h1>Verify an answer</h1><p>Check each claim against the documents you trust.</p></div>
             <div className="page-actions">
-              <label className="example-control"><FlaskConical size={16} aria-hidden="true" /><select aria-label="Load an example" value="" disabled={busy} onChange={event => loadExample(event.target.value)}>
+              <label className="example-control"><select aria-label="Load an example" value="" disabled={busy} onChange={event => loadExample(event.target.value)}>
                 <option value="">Load example</option>{Object.entries(examples).map(([key, example]) => <option key={key} value={key}>{example.name}</option>)}
               </select></label>
               <details ref={storage} className="storage-menu">
-                <summary className="button"><HardDrive size={16} aria-hidden="true" />Saved draft<ChevronDown size={14} aria-hidden="true" /></summary>
+                <summary className="button">Saved draft<ChevronDown size={14} aria-hidden="true" /></summary>
                 <div className="menu-content">
                   <button disabled={busy || (!hasSource && !answer.trim())} onClick={() => void manageWorkspace('save')}>Save locally</button>
                   <button disabled={busy} onClick={() => void manageWorkspace('restore')}>Restore saved workspace</button>
@@ -234,7 +234,7 @@ export function App() {
           <div className="workspace-layout">
             <div className="draft">
               <fieldset disabled={busy} className="panel editor-panel" aria-labelledby="sources-heading">
-                <div className="panel-heading"><div className="panel-title"><FileText aria-hidden="true" /><h2 id="sources-heading">Source documents</h2></div><span className="subtle">{documentCount} added</span></div>
+                <div className="panel-heading"><div className="panel-title"><h2 id="sources-heading">Source documents</h2></div><span className="subtle">{documentCount} added</span></div>
                 <div className="editor-body">
                   <label className="sr-only" htmlFor="source">Source documents</label>
                   <textarea id="source" name="source" rows={4} value={source} placeholder="Paste a source passage…" onChange={event => { setSource(event.target.value); setReport(undefined); }} />
@@ -257,12 +257,12 @@ export function App() {
                 </div>
               </fieldset>
               <fieldset disabled={busy} className="panel editor-panel" aria-labelledby="answer-heading">
-                <div className="panel-heading"><div className="panel-title"><ListChecks aria-hidden="true" /><h2 id="answer-heading">Answer and claims</h2></div><span className="subtle">{estimate} {estimate === 1 ? 'claim' : 'claims'}</span></div>
+                <div className="panel-heading"><div className="panel-title"><h2 id="answer-heading">Answer and claims</h2></div><span className="subtle">{estimate} {estimate === 1 ? 'claim' : 'claims'}</span></div>
                 <div className="editor-body">
                   <label className="sr-only" htmlFor="answer">Answer to verify</label>
                   <textarea id="answer" name="answer" rows={4} value={answer} placeholder="Paste the answer you want to check…" onChange={event => { setAnswer(event.target.value); setClaims(null); setReport(undefined); }} />
                   <div className="claim-actions">
-                    <button className="button" disabled={!answer.trim()} onClick={() => updateClaims(extractClaims(answer))}><ScanLine size={16} aria-hidden="true" />Review claims</button>
+                    <button className="button" disabled={!answer.trim()} onClick={() => updateClaims(extractClaims(answer))}>Review claims</button>
                     <button className="text-button" disabled={!answer.trim() || typeof Worker === 'undefined'} onClick={() => startWorker({ type: 'extract', answer })}>Split with SmolLM2</button>
                   </div>
                   {claims && <div className="claim-editor">
@@ -275,12 +275,12 @@ export function App() {
                 </div>
               </fieldset>
               <div className="run-bar panel">
-                <label className="retrieval-control"><SlidersHorizontal size={16} aria-hidden="true" /><select aria-label="Retrieval method" value={retrieval} disabled={busy} onChange={event => setRetrieval(event.target.value as RetrievalMethod)}>
+                <label className="retrieval-control"><select aria-label="Retrieval method" value={retrieval} disabled={busy} onChange={event => setRetrieval(event.target.value as RetrievalMethod)}>
                   <option value="hybrid">Hybrid retrieval</option><option value="lexical">Lexical retrieval</option><option value="semantic">Semantic retrieval</option>
                 </select></label>
                 <div className="run-actions">
                   {workerBusy && <button className="button" onClick={cancel}>Cancel</button>}
-                  <button className="button primary" disabled={busy || !hasSource || !(claims?.some(claim => claim.text.trim()) ?? answer.trim()) || typeof Worker === 'undefined'} onClick={run}>Verify claims<ArrowRight size={17} aria-hidden="true" /></button>
+                  <button className="button primary" disabled={busy || !hasSource || !(claims?.some(claim => claim.text.trim()) ?? answer.trim()) || typeof Worker === 'undefined'} onClick={run}>Verify claims</button>
                 </div>
               </div>
               {status && <p className="feedback" role="status">{status}</p>}
@@ -290,7 +290,7 @@ export function App() {
             </div>
             <Report key={report?.id ?? 'empty'} report={report} busy={workerBusy} />
           </div>
-          <footer className="workspace-footer"><span><LockKeyhole size={14} aria-hidden="true" />{offlineApp ? 'App available offline after model download' : 'Models download on the first run'}</span><span><ArrowDownToLine size={14} aria-hidden="true" />No account or API key required</span></footer>
+          <footer className="workspace-footer"><span>{offlineApp ? 'App available offline after model download' : 'Models download on the first run'}</span></footer>
         </>}
       </main>
     </div>
