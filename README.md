@@ -26,7 +26,7 @@ Open http://localhost:5173 and select **Open workspace**. You can also go direct
 
 Search the evidence review by claim, source name, or passage. Filter by verdict, copy an individual quotation, or export the report as JSON, Markdown, or CSV. CSV includes the strongest retrieved passage per claim. The Benchmark view shows the measured comparison between retrieval methods.
 
-For a multi-document example, load the Harbor Checkout incident or Cedar Archive procurement case. The incident separates first improvement from full recovery. The procurement case compares the signed agreement with a planning estimate and conflicting backup retention records. Docs includes the incident source text and answer with copy buttons.
+For a multi-document example, load the Harbor Checkout incident or Cedar Archive procurement case. The incident separates first improvement from full recovery. The procurement case compares the signed agreement with a planning estimate and conflicting backup retention records. In Docs, download the ready-to-upload incident TXT or copy the sources, then copy the example answer into the workspace.
 
 The production build caches its application files. After a successful online verification, you can reopen the app and verify offline while the browser retains the cached files and models. Select **Save locally** to save your sources, answer, and edited claims in IndexedDB. Use **Remove saved workspace** to clear that copy.
 

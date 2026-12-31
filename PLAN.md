@@ -61,3 +61,7 @@ Use a focused product introduction with a direct link to the verification worksp
 - Add a procurement case that compares a planning estimate, signed terms, and conflicting backup retention records.
 - Verify both cases with the actual models and test copying the full sample into the workspace.
   Add plain-language help for claim splitting and retrieval directly in the workspace and guide.
+
+## M09 · Downloadable starter example
+
+Put a plain-language description at the top of Docs. Give the incident example a ready-to-upload source TXT and a separate copyable answer, with the option to paste the sources instead. Use four distinct, high-contrast dots paired with verdict text in both themes. Verify the actual download, upload, and resulting report before release.
