@@ -65,3 +65,11 @@ Use a focused product introduction with a direct link to the verification worksp
 ## M09 · Downloadable starter example
 
 Put a plain-language description at the top of Docs. Give the incident example a ready-to-upload source TXT and a separate copyable answer, with the option to paste the sources instead. Use four distinct, high-contrast dots paired with verdict text in both themes. Verify the actual download, upload, and resulting report before release.
+
+## M10 · One-click example and model progress
+
+- Put a Try this example button in Docs that loads the Northstar migration case into the workspace. Keep the source-only TXT and separate answer for the manual flow.
+- Use seven named records, including a draft proposal, signed rollout approval, pilot metrics, competing backup records, and a separate project for comparison.
+- Explain each model by name as it prepares. State why the files are needed and that the browser reuses them while they are cached.
+- Put the hosted app and research-paper upload limits first in the README. Keep technical material collapsed.
+- Exercise the prefilled and downloaded examples, model progress and cache reuse, full PDF ingestion, and release checks.

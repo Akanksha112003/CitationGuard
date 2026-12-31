@@ -1,15 +1,30 @@
-import { extractClaims, verify, type ExtractedClaim, type RetrievalMethod, type SourceDocument } from '@citationguard/engine';
-import { loadClaimExtractor, loadModels } from '@citationguard/engine/models';
+import { extractClaims, verify, VERIFIED_MODELS, type ExtractedClaim, type RetrievalMethod, type SourceDocument } from '@citationguard/engine';
+import { loadClaimExtractor, loadModels, type ModelProgress } from '@citationguard/engine/models';
 
 let models: ReturnType<typeof loadModels> | undefined;
 let extractor: ReturnType<typeof loadClaimExtractor> | undefined;
 let backend = 'WebAssembly';
-const progress = (text: string) => self.postMessage({ type: 'status', text });
+const progress = (text: string, detail?: string) => self.postMessage({ type: 'status', text, detail });
+const purposes: Readonly<Record<string, string>> = {
+  [VERIFIED_MODELS.embedding]: 'Finds relevant passages, including passages that use different wording.',
+  [VERIFIED_MODELS.nli]: 'Checks whether each passage supports or contradicts a claim.',
+  [VERIFIED_MODELS.llm]: 'Suggests ways to split a sentence into individual claims.',
+};
+
+function modelProgress(event: ModelProgress) {
+  if (event.status !== 'initiate' && event.status !== 'progress') return;
+  const reason = purposes[event.name];
+  if (!reason) return;
+  const percent = event.status === 'progress' && Number.isFinite(event.progress)
+    ? ' · ' + event.file.split('/').at(-1) + ' ' + Math.min(100, Math.round(event.progress)) + '%' : '…';
+  progress('Preparing ' + event.name + percent, reason +
+    ' The first use downloads this model to your browser. It is reused while your browser keeps the cached files.');
+}
 
 async function selectVerificationModels() {
   if ('gpu' in navigator) {
     try {
-      const model = await loadModels('webgpu', progress);
+      const model = await loadModels('webgpu', modelProgress);
       const passage = 'Project Atlas employed 12 engineers in 2022.';
       const cases = [
         ['Atlas employed 12 engineers in 2022.', 'entailment'],
@@ -26,7 +41,7 @@ async function selectVerificationModels() {
       progress('WebGPU could not run reliably. Loading WebAssembly…');
     }
   }
-  return loadModels('wasm', progress);
+  return loadModels('wasm', modelProgress);
 }
 
 type Task =
@@ -36,9 +51,7 @@ type Task =
 self.onmessage = async ({ data }: MessageEvent<Task>) => {
   if (data.type === 'extract') {
     try {
-      extractor ??= loadClaimExtractor('wasm', event => {
-        if (event.status === 'progress') progress(event.file + ' · ' + Math.round(event.progress) + '%');
-      });
+      extractor ??= loadClaimExtractor('wasm', modelProgress);
       const extract = await extractor;
       progress('Extracting claims…');
       const claims = await extract(data.answer);
@@ -63,7 +76,7 @@ self.onmessage = async ({ data }: MessageEvent<Task>) => {
       if (backend !== 'WebGPU') throw error;
       backend = 'WebAssembly';
       progress('Retrying verification with WebAssembly…');
-      models = loadModels('wasm', progress);
+      models = loadModels('wasm', modelProgress);
       const fallback = await models;
       report = await verify(data.documents, data.answer, data.claims, fallback.nli, fallback.embedding, data.retrieval, backend);
     }

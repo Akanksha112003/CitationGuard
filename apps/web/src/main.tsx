@@ -8,7 +8,7 @@ import './styles/index.css';
 
 function currentPage(): 'home' | 'workspace' | 'docs' | 'contact' {
   const hash = window.location.hash;
-  if (hash === '#workspace' || hash === '#main-content') return 'workspace';
+  if (hash === '#workspace' || hash === '#main-content' || hash === '#workspace/interview') return 'workspace';
   if (hash === '#docs' || hash === '#docs-content') return 'docs';
   if (hash === '#contact' || hash === '#contact-content') return 'contact';
   return 'home';
@@ -19,6 +19,7 @@ const pageContent = { workspace: 'main-content', docs: 'docs-content', contact: 
 function CitationGuard() {
   const [page, setPage] = useState(currentPage);
   const [workspaceOpened, setWorkspaceOpened] = useState(() => currentPage() === 'workspace');
+  const [loadInterview, setLoadInterview] = useState(() => location.hash === '#workspace/interview');
   const previous = useRef(page);
 
   useEffect(() => {
@@ -26,6 +27,7 @@ function CitationGuard() {
       const next = currentPage();
       if (next === 'workspace') setWorkspaceOpened(true);
       setPage(next);
+      setLoadInterview(location.hash === '#workspace/interview');
     };
     window.addEventListener('hashchange', navigate);
     return () => window.removeEventListener('hashchange', navigate);
@@ -45,7 +47,7 @@ function CitationGuard() {
     {page === 'home' && <Landing />}
     {page === 'docs' && <Guide />}
     {page === 'contact' && <Contact />}
-    {workspaceOpened && <div hidden={page !== 'workspace'}><App /></div>}
+    {workspaceOpened && <div hidden={page !== 'workspace'}><App loadInterview={loadInterview} /></div>}
   </>;
 }
 

@@ -1,18 +1,46 @@
 # CitationGuard
 
-CitationGuard checks claims against the sources you provide. It retrieves passages, evaluates them with a local natural language inference model, and shows the passages behind each verdict.
+CitationGuard checks an answer against the documents you give it. It breaks the answer into claims, finds relevant passages, and shows a verdict and source quotes for each claim. You can use it to check an AI summary against a research paper, a report, or a set of meeting notes.
 
-[Interactive walkthrough](https://akanksha112003.github.io/CitationGuard/) · [Open verification workspace](https://akanksha112003.github.io/CitationGuard/#workspace)
+[Try the prefilled example](https://akanksha112003.github.io/CitationGuard/#workspace/interview) · [Open the workspace](https://akanksha112003.github.io/CitationGuard/#workspace) · [Read the user guide](https://akanksha112003.github.io/CitationGuard/#docs) · [Contact](https://akanksha112003.github.io/CitationGuard/#contact)
 
-[User guide](https://akanksha112003.github.io/CitationGuard/#docs) · [Contact](https://akanksha112003.github.io/CitationGuard/#contact)
+## Start here
 
-![CitationGuard landing page with the interactive evidence walkthrough](docs/landing.png)
+1. Open the [prefilled example](https://akanksha112003.github.io/CitationGuard/#workspace/interview). It checks a draft executive summary against seven sample documents about a migration.
+2. Click **Verify claims**. The first run downloads two models to your browser. MiniLM finds relevant passages, and DeBERTa checks how those passages relate to each claim. Your browser reuses the files while it keeps them cached.
+3. Select a result to read its evidence. Try the backup retention claim. The runbook says **30 days**, while the production audit says **14 days**.
 
-![CitationGuard Atlas verification report](docs/workspace.png)
+You can also download the example’s source TXT and copy its answer separately from the [user guide](https://akanksha112003.github.io/CitationGuard/#docs).
 
-The workspace also supports [dark appearance](docs/workspace-dark.png) and follows the system theme by default.
+![CitationGuard report with claims and source passages](docs/workspace.png)
 
-## Run locally
+## Check your own research paper
+
+1. Drag a PDF or TXT file into **Source documents**, or paste the text. You can add multiple files.
+2. Paste the answer or summary you want to check into **Answer and claims**. Use **Review claims** if you want to edit the statements before checking them.
+3. Keep **Hybrid (recommended)** selected and click **Verify claims**. Select a result to see its quoted evidence and the PDF page number when available.
+
+A complete paper works if the PDF is **15 MB or smaller per file** and has selectable text. Scanned papers need text recognition (OCR) first. Charts and image-only figures are outside the text check, and complex tables can lose their layout. Review the original page when a result depends on a figure or table.
+
+## What the results mean
+
+| Verdict | Meaning |
+| --- | --- |
+| Supported | A passage backs up the claim. |
+| Contradicted | A passage says something incompatible with the claim. |
+| Insufficient evidence | The supplied sources leave the question open. |
+| Conflicting evidence | The retrieved passages disagree. |
+
+**Groundedness** is the share of claims marked supported. CitationGuard considers the passages it can find in your documents. It can miss relevant context or misread a passage, so check the quotes before relying on an important result. You can search or filter the report, copy a quote, and export JSON, Markdown, or CSV.
+
+## Privacy and offline use
+
+The website processes your sources and answer in your browser. Once the app and model files are cached, you can use the same browser offline. Cache clearing or limited storage may require another download. Use **Save locally** if you want to keep a draft in this browser, and **Remove saved workspace** to clear that copy.
+
+<details>
+<summary>Technical setup, architecture, and benchmark</summary>
+
+### Run locally
 
 Use Node.js 22 and pnpm 12.31.0.
 
@@ -22,17 +50,9 @@ pnpm --filter @citationguard/engine build
 pnpm dev:web
 ```
 
-Open http://localhost:5173 and select **Open workspace**. You can also go directly to http://localhost:5173/#workspace. Paste sources, drop TXT or text-based PDF files onto the upload area, or choose one of three examples. Enter an answer, optionally review, edit, add, or remove claims, then select **Verify claims**. Choose hybrid, lexical, or semantic retrieval before starting. The first verification downloads model weights. Your documents and answer stay in the browser.
+Open http://localhost:5173. For the optional NestJS API, run `pnpm build` and `pnpm --filter @citationguard/api start`. Swagger is at http://localhost:3001/api/docs. The verification request accepts `answer` and `documents`, where each document contains `name` and `text`.
 
-Search the evidence review by claim, source name, or passage. Filter by verdict, copy an individual quotation, or export the report as JSON, Markdown, or CSV. CSV includes the strongest retrieved passage per claim. The Benchmark view shows the measured comparison between retrieval methods.
-
-For a multi-document example, load the Harbor Checkout incident or Cedar Archive procurement case. The incident separates first improvement from full recovery. The procurement case compares the signed agreement with a planning estimate and conflicting backup retention records. In Docs, download the ready-to-upload incident TXT or copy the sources, then copy the example answer into the workspace.
-
-The production build caches its application files. After a successful online verification, you can reopen the app and verify offline while the browser retains the cached files and models. Select **Save locally** to save your sources, answer, and edited claims in IndexedDB. Use **Remove saved workspace** to clear that copy.
-
-For the optional local NestJS API, run `pnpm build` and `pnpm --filter @citationguard/api start`. Swagger is at http://localhost:3001/api/docs. The verification request accepts `answer` and `documents`, where each document contains `name` and `text`.
-
-## Architecture
+### Architecture
 
 ```mermaid
 flowchart LR
@@ -48,7 +68,7 @@ The engine segments sources and answers into sentences. BM25 ranks lexical match
 
 The browser worker tries WebGPU when available. It checks support, contradiction, and neutrality on fixed examples before using the runtime, and falls back to WebAssembly when those checks or inference fail. The API loads the same ONNX weights through Transformers.js in Node.js.
 
-## Evaluation
+### Evaluation
 
 Run `pnpm benchmark` to regenerate [measured results](benchmarks/results.json) on 33 synthetic claims. The set includes three location substitutions alongside numerical and date contradictions, paraphrases, negation, and missing information. Each retrieval method uses the same name restriction and NLI model. Recall@4 and MRR use the 28 claims with a labelled evidence passage. Macro F1 averages the three expected verdict classes.
 
@@ -60,8 +80,6 @@ Run `pnpm benchmark` to regenerate [measured results](benchmarks/results.json) o
 
 On the original 30 claims, hybrid verdict accuracy rose from 50% to 90% after adding the name restriction. All three methods still marked three supported location claims as conflicting. The benchmark records individual errors and warm Node.js timings. The small synthetic dataset includes cases that informed the retrieval change and cannot establish general accuracy.
 
-## Limitations
-
-Sentence extraction can leave compound claims intact. The optional SmolLM2 download proposes splits of independent factual clauses. CitationGuard accepts only splits that retain the original wording and order, with allowance for punctuation and a coordinating `and`. Edit the remaining compound claims for clearer verdicts. Literal name matching can miss sources that use aliases. The browser needs initial network access for model weights, and device capabilities and storage affect performance. Scanned PDFs require text extraction upstream. CitationGuard evaluates support within the supplied documents.
-
 See the [technical interview guide](docs/interview-guide.md) for design tradeoffs.
+
+</details>

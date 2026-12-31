@@ -24,9 +24,9 @@ export function VerdictGuide() {
 }
 
 function CopyExample() {
-  const incident = examples.incident;
+  const example = examples.interview;
   const [status, setStatus] = useState('');
-  const source = (incident.documents ?? []).map(doc => doc.text).join('\n\n');
+  const source = (example.documents ?? []).map(doc => doc.text).join('\n\n');
   async function copy(label: string, text: string) {
     try {
       await navigator.clipboard.writeText(text);
@@ -36,25 +36,39 @@ function CopyExample() {
     }
   }
   return <section className="guide-example" aria-labelledby="copy-example-title">
-    <h2 id="copy-example-title">Try an incident review</h2>
-    <p>The source file and answer below are ready to test. The file contains three short reports about the same outage.</p>
+    <h2 id="copy-example-title">Try a migration readiness review</h2>
+    <p>Seven sample documents include a signed rollout decision, a draft proposal, pilot metrics, and two records that disagree about how long backups are kept. Check the draft executive summary against them.</p>
+    <div className="example-start">
+      <a className="button primary" href="#workspace/interview">Try this example <ArrowRight size={16} aria-hidden="true" /></a>
+      <p>Fills the current workspace with the sample sources and answer. Then click <strong>Verify claims</strong>.</p>
+    </div>
+    <details className="example-notes">
+      <summary>What to look for in the report</summary>
+      <ul>
+        <li>The signed decision approves the EU pilot. The proposed global rollout is still a draft.</li>
+        <li>The pilot report separates the 182 ms p95 from the 76 ms median. The write-quality report gives the measured rate and its release threshold.</li>
+        <li>The backup runbook and production audit disagree. Open that claim to see both quotations.</li>
+        <li>The sources leave the hosting-cost savings claim unresolved.</li>
+      </ul>
+    </details>
+    <h3 className="example-manual-title">Try it with a TXT upload</h3>
     <ol className="guide-steps copy-steps">
       <li>Choose <strong>Download source TXT</strong> and <strong>Copy answer</strong>.</li>
-      <li>Open the workspace, upload <strong>harbor-checkout-sources.txt</strong>, and paste the answer into <strong>Answer and claims</strong>.</li>
-      <li>Keep <strong>Hybrid (recommended)</strong> selected and choose <strong>Verify claims</strong>. Open the recovery-time result to see why 14 minutes was too early.</li>
+      <li><a className="manual-example-link" href="#workspace" target="_blank" rel="noopener">Open a fresh workspace</a>, upload <strong>northstar-migration-sources.txt</strong>, and paste the answer into <strong>Answer and claims</strong>.</li>
+      <li>Keep <strong>Hybrid (recommended)</strong> selected and choose <strong>Verify claims</strong>. Open the backup retention result to compare the conflicting passages.</li>
     </ol>
     <div className="copy-example-grid">
-      <div><div className="copy-example-heading"><h3>Source text</h3><a className="button compact" download="harbor-checkout-sources.txt"
+      <div><div className="copy-example-heading"><h3>Source text</h3><a className="button compact" download="northstar-migration-sources.txt"
         href={'data:text/plain;charset=utf-8,' + encodeURIComponent(source)}><Download size={14} aria-hidden="true" />Download source TXT</a></div>
         <pre tabIndex={0} aria-label="Example source text">{source}</pre>
         <button className="text-button" onClick={() => void copy('Sources', source)}><Copy size={14} aria-hidden="true" />Copy sources instead</button>
       </div>
-      <div><div className="copy-example-heading"><h3>Answer</h3><button className="button compact" onClick={() => void copy('Answer', incident.answer)}><Copy size={14} aria-hidden="true" />Copy answer</button></div>
-        <pre tabIndex={0} aria-label="Example answer">{incident.answer}</pre></div>
+      <div><div className="copy-example-heading"><h3>Answer</h3><button className="button compact" onClick={() => void copy('Answer', example.answer)}><Copy size={14} aria-hidden="true" />Copy answer</button></div>
+        <pre tabIndex={0} aria-label="Example answer">{example.answer}</pre></div>
     </div>
     <p role="status">{status}</p>
     <p>Prefer to paste the sources? Use <strong>Copy sources instead</strong>, paste into <strong>Source documents</strong>, then return here to copy the answer.</p>
-    <p>For separate filenames on the citations, choose <strong>Incident review across three reports</strong> from Load example in the workspace.</p>
+    <p>Use <strong>Try this example</strong> to see citations attributed to each of the seven original source names.</p>
     <a className="landing-demo-link" href="#workspace">Open workspace <ArrowRight size={16} aria-hidden="true" /></a>
   </section>;
 }
@@ -97,7 +111,7 @@ export function Guide() {
       </section>
       <section className="guide-faq" aria-labelledby="guide-faq"><h2 id="guide-faq">Common questions</h2>
         <details><summary>Can I use it offline?<ChevronDown size={16} aria-hidden="true" /></summary><p>Yes, after the app and models have been downloaded. Run verification once while online, then use the same browser. If the browser clears its cache, download the models again.</p></details>
-        <details><summary>Why did a PDF upload fail?<ChevronDown size={16} aria-hidden="true" /></summary><p>The PDF needs selectable text and must be 15 MB or smaller. For a scanned document, run text recognition before uploading or paste the extracted text.</p></details>
+        <details><summary>Can I upload a full research paper?<ChevronDown size={16} aria-hidden="true" /></summary><p>Yes. A PDF can be up to 15 MB per file and needs selectable text. For a scanned document, run text recognition before uploading. Charts and image-only figures are outside the text check, and tables can lose their layout. Open the original PDF page when a result depends on a figure or table.</p></details>
         <details><summary>Does CitationGuard check the web?<ChevronDown size={16} aria-hidden="true" /></summary><p>No. It compares claims with the sources you provide. Open the cited passage to confirm an important result.</p></details>
       </section>
     </main>

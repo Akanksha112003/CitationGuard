@@ -1,11 +1,12 @@
 import { AutoModelForSequenceClassification, AutoTokenizer, pipeline } from '@huggingface/transformers';
+import type { ProgressCallback } from '@huggingface/transformers';
 import { VERIFIED_MODELS } from './types/index.js';
 import type { EmbeddingProvider, NliProvider } from './types/index.js';
 
-export async function loadModels(device?: 'webgpu' | 'wasm', status?: (message: string) => void) {
-  const options = { device, dtype: 'q8' as const, progress_callback: (event: import('@huggingface/transformers').ProgressInfo) => {
-    if (event.status === 'progress') status?.(event.file + ' · ' + Math.round(event.progress) + '%');
-  } };
+export type { ProgressInfo as ModelProgress } from '@huggingface/transformers';
+
+export async function loadModels(device?: 'webgpu' | 'wasm', progress_callback?: ProgressCallback) {
+  const options = { device, dtype: 'q8' as const, progress_callback };
   const encoder = await pipeline('feature-extraction', VERIFIED_MODELS.embedding, options);
   const tokenizer = await AutoTokenizer.from_pretrained(VERIFIED_MODELS.nli, options);
   const classifier = await AutoModelForSequenceClassification.from_pretrained(VERIFIED_MODELS.nli, options);
