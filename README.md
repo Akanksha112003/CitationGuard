@@ -4,6 +4,8 @@ CitationGuard checks claims against the sources you provide. It retrieves passag
 
 [Interactive walkthrough](https://akanksha112003.github.io/CitationGuard/) · [Open verification workspace](https://akanksha112003.github.io/CitationGuard/#workspace)
 
+[User guide](https://akanksha112003.github.io/CitationGuard/#docs) · [Contact](https://akanksha112003.github.io/CitationGuard/#contact)
+
 ![CitationGuard landing page with the interactive evidence walkthrough](docs/landing.png)
 
 ![CitationGuard Atlas verification report](docs/workspace.png)

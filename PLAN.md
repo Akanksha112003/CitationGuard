@@ -45,3 +45,11 @@ Review text contrast against [WCAG 2.2 Contrast (Minimum)](https://www.w3.org/WA
 ## M06 · Landing page and interactive walkthrough
 
 Use a focused product introduction with a direct link to the verification workspace. Build an interactive example based on the measured Atlas demo, with selectable claims and a short, replayable evidence trace. Animate opacity and transforms and provide a static reduced-motion view. Avoid decorative left borders throughout the product. The workspace remains directly available at the #workspace fragment, with the draft retained when navigating between it and the landing page during the session. Verify navigation, themes, reduced motion, desktop and mobile layouts, real verification, offline reload, and CI before release.
+
+## M07 · Docs, contact, and site details
+
+- Put Docs and Contact us in the public navbar and workspace navigation. Rename the workspace repository link to GitHub.
+- Write a plain-language guide for adding documents, reviewing claims, interpreting results, and saving reports. Include common questions about offline use and PDFs.
+- Provide a subject and message form that opens a Gmail draft addressed to the project contact. The sender reviews and sends it in Gmail.
+- Add a structured footer with product and support links. Expand the landing page with a compact verdict guide and short motion tied to scrolling, with reduced-motion support.
+- Verify desktop and mobile navigation, input validation, the Gmail recipient and encoded draft fields, and the existing offline workspace.

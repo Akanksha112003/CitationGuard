@@ -187,14 +187,16 @@ export function App() {
         <button aria-current={view === 'benchmark' ? 'page' : undefined} onClick={() => setView('benchmark')}><BarChart3 size={17} aria-hidden="true" />Benchmark</button>
       </nav>
       <div className="sidebar-footer">
-        <a href="https://github.com/Akanksha112003/CitationGuard" target="_blank" rel="noreferrer">Project guide </a>
+        <a href="https://github.com/Akanksha112003/CitationGuard" target="_blank" rel="noreferrer">GitHub</a>
         <div className="local-engine"><span><strong>Local inference</strong><small>Sources stay on this device</small></span></div>
       </div>
     </aside>
     <div className="surface">
       <header className="topbar">
         <div className="breadcrumb"><span>CitationGuard</span><span aria-hidden="true">/</span><strong>{view === 'workspace' ? 'Workspace' : 'Benchmark'}</strong></div>
-        <Appearance />
+        <nav aria-label="Help and appearance" className="workspace-help">
+          <a href="#docs">Docs</a><a href="#contact">Contact us</a><Appearance />
+        </nav>
       </header>
       <main id="main-content" tabIndex={-1}>
         {view === 'benchmark' ? <Evaluation /> : <>

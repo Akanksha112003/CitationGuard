@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowDown, ArrowRight, Check, CircleHelp, FileText, RotateCcw, ShieldCheck, X } from 'lucide-react';
-import { Appearance } from './Appearance';
+import { SiteFooter, SiteHeader } from './Site';
+import { VerdictGuide } from './HelpPages';
 import './styles/landing.css';
 
 const samples = [
@@ -23,16 +24,7 @@ export function Landing() {
 
   return <div className="landing" id="home">
     <a className="skip-link" href="#landing-main">Skip to content</a>
-    <header className="landing-header">
-      <div className="landing-container landing-header-inner">
-        <a href="#home" className="landing-brand"><ShieldCheck size={22} aria-hidden="true" />CitationGuard</a>
-        <nav aria-label="Site" className="landing-nav">
-          <a href="#workflow">How it works</a>
-          <Appearance />
-          <a className="button" href="#workspace">Workspace</a>
-        </nav>
-      </div>
-    </header>
+    <SiteHeader active="home" />
     <main id="landing-main" tabIndex={-1} className="landing-container">
       <section className="landing-hero" aria-labelledby="landing-title">
         <div className="landing-copy">
@@ -81,9 +73,14 @@ export function Landing() {
           <li><h3>Check the evidence</h3><p>Inspect quotations, trace PDF page numbers, and export the report.</p></li>
         </ol>
       </section>
+      <section className="landing-details" aria-labelledby="landing-details-title">
+        <div className="details-intro"><h2 id="landing-details-title">Read the verdict. Check the quote.</h2>
+          <p>Each claim has a verdict and the passages used to reach it. The score summarizes support across your documents.</p>
+          <a className="landing-demo-link" href="#docs">Read the user guide <ArrowRight size={16} aria-hidden="true" /></a>
+        </div>
+        <VerdictGuide />
+      </section>
     </main>
-    <footer className="landing-footer landing-container"><span>CitationGuard</span>
-      <a href="https://github.com/Akanksha112003/CitationGuard" target="_blank" rel="noreferrer">Source on GitHub <ArrowRight size={14} aria-hidden="true" /></a>
-    </footer>
+    <SiteFooter />
   </div>;
 }
