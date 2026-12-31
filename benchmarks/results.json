@@ -1,0 +1,239 @@
+{
+  "claims": 30,
+  "evidenceLabeledClaims": 25,
+  "rows": [
+    {
+      "method": "lexical",
+      "recallAt4": 0.84,
+      "mrr": 0.8353809523809522,
+      "accuracy": 0.8333333333333334,
+      "macroF1": 0.8888888888888888,
+      "retrievalMs": 1.700900000000047,
+      "verificationMs": 976.0977,
+      "errors": [
+        {
+          "text": "Atlas Observatory opened in Oslo.",
+          "expected": "supported",
+          "evidence": "0:0",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Beacon Archive opened in Dublin.",
+          "expected": "supported",
+          "evidence": "1:0",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Cedar Laboratory opened in Helsinki.",
+          "expected": "supported",
+          "evidence": "2:0",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Delta Library opened in Lisbon.",
+          "expected": "supported",
+          "evidence": "3:0",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Elm Museum opened in Vienna.",
+          "expected": "supported",
+          "evidence": "4:0",
+          "actual": "conflicting_evidence"
+        }
+      ]
+    },
+    {
+      "method": "semantic",
+      "recallAt4": 1,
+      "mrr": 0.8433333333333333,
+      "accuracy": 0.5,
+      "macroF1": 0.2857142857142857,
+      "retrievalMs": 62.7176000000004,
+      "verificationMs": 1201.5713999999998,
+      "errors": [
+        {
+          "text": "Atlas Observatory opened in Oslo.",
+          "expected": "supported",
+          "evidence": "0:0",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Atlas Observatory received sponsorship from Northstar.",
+          "expected": "supported",
+          "evidence": "0:2",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Atlas Observatory used solar power for heating.",
+          "expected": "insufficient_evidence",
+          "actual": "contradicted"
+        },
+        {
+          "text": "Beacon Archive opened in Dublin.",
+          "expected": "supported",
+          "evidence": "1:0",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Beacon Archive received sponsorship from Meridian.",
+          "expected": "supported",
+          "evidence": "1:2",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Beacon Archive used solar power for heating.",
+          "expected": "insufficient_evidence",
+          "actual": "contradicted"
+        },
+        {
+          "text": "Cedar Laboratory opened in Helsinki.",
+          "expected": "supported",
+          "evidence": "2:0",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Cedar Laboratory received sponsorship from Aster.",
+          "expected": "supported",
+          "evidence": "2:2",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Cedar Laboratory used solar power for heating.",
+          "expected": "insufficient_evidence",
+          "actual": "contradicted"
+        },
+        {
+          "text": "Delta Library opened in Lisbon.",
+          "expected": "supported",
+          "evidence": "3:0",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Delta Library received sponsorship from Harbor.",
+          "expected": "supported",
+          "evidence": "3:2",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Delta Library used solar power for heating.",
+          "expected": "insufficient_evidence",
+          "actual": "contradicted"
+        },
+        {
+          "text": "Elm Museum opened in Vienna.",
+          "expected": "supported",
+          "evidence": "4:0",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Elm Museum received sponsorship from Summit.",
+          "expected": "supported",
+          "evidence": "4:2",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Elm Museum used solar power for heating.",
+          "expected": "insufficient_evidence",
+          "actual": "contradicted"
+        }
+      ]
+    },
+    {
+      "method": "hybrid",
+      "recallAt4": 1,
+      "mrr": 0.8166666666666668,
+      "accuracy": 0.5,
+      "macroF1": 0.2857142857142857,
+      "retrievalMs": 52.95460000000003,
+      "verificationMs": 1267.3789000000002,
+      "errors": [
+        {
+          "text": "Atlas Observatory opened in Oslo.",
+          "expected": "supported",
+          "evidence": "0:0",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Atlas Observatory received sponsorship from Northstar.",
+          "expected": "supported",
+          "evidence": "0:2",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Atlas Observatory used solar power for heating.",
+          "expected": "insufficient_evidence",
+          "actual": "contradicted"
+        },
+        {
+          "text": "Beacon Archive opened in Dublin.",
+          "expected": "supported",
+          "evidence": "1:0",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Beacon Archive received sponsorship from Meridian.",
+          "expected": "supported",
+          "evidence": "1:2",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Beacon Archive used solar power for heating.",
+          "expected": "insufficient_evidence",
+          "actual": "contradicted"
+        },
+        {
+          "text": "Cedar Laboratory opened in Helsinki.",
+          "expected": "supported",
+          "evidence": "2:0",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Cedar Laboratory received sponsorship from Aster.",
+          "expected": "supported",
+          "evidence": "2:2",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Cedar Laboratory used solar power for heating.",
+          "expected": "insufficient_evidence",
+          "actual": "contradicted"
+        },
+        {
+          "text": "Delta Library opened in Lisbon.",
+          "expected": "supported",
+          "evidence": "3:0",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Delta Library received sponsorship from Harbor.",
+          "expected": "supported",
+          "evidence": "3:2",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Delta Library used solar power for heating.",
+          "expected": "insufficient_evidence",
+          "actual": "contradicted"
+        },
+        {
+          "text": "Elm Museum opened in Vienna.",
+          "expected": "supported",
+          "evidence": "4:0",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Elm Museum received sponsorship from Summit.",
+          "expected": "supported",
+          "evidence": "4:2",
+          "actual": "conflicting_evidence"
+        },
+        {
+          "text": "Elm Museum used solar power for heating.",
+          "expected": "insufficient_evidence",
+          "actual": "contradicted"
+        }
+      ]
+    }
+  ]
+}
