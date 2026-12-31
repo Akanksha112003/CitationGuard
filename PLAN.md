@@ -8,3 +8,30 @@ Build a polished, genuinely functional AI claim verification web app and local R
 - **M01: Functional Verification Engine (`feat/m01-verification`)** — document ingestion & chunking (TXT/PDF/text), deterministic claim extraction, BM25, semantic cosine similarity, Reciprocal Rank Fusion, NLI verdict classification with conflicting-evidence handling, citation tracing, groundedness scoring, unit tests, basic UI wiring.
 - **M02: Browser AI & Complete Interface (`feat/m02-browser-ai`)** — Web Worker running Transformers.js (`WebGPU` with `wasm` fallback), lazy user-initiated model loading with progress & retry, IndexedDB persistence, optional SmolLM2 claim extraction, full verification & evidence inspection UI, claim editing/filtering, JSON/Markdown export, 3+ examples, NestJS API endpoints backed by the shared engine.
 - **M03: Evaluation, Polish & Deployment (`feat/m03-release`)** — 30-claim synthetic benchmark (`pnpm benchmark`) comparing lexical vs semantic vs hybrid retrieval (Recall@K, MRR, Accuracy, Macro F1, latency), Evaluation page, responsive check, real browser verification, architecture diagram & screenshots in README, interview prep guide, GitHub Pages deployment.
+
+## M04 · Verification workspace redesign
+
+Branch: `feat/m04-workspace`. Preserve the deployed M03 baseline and ship this change through a checked pull request.
+
+### Design audit and direction
+
+- The current screen gives source ingestion, claim editing, model actions, storage and reporting similar prominence. Rework the hierarchy around two areas: the verification draft and the evidence review.
+- Apply [Unslop](https://github.com/heydamir/unslop/blob/main/skills/unslop/SKILL.md) to the real workflow. Establish spacing, color, iconography, concise labels, type hierarchy and responsive layout before fine details. Use actual source and claim content in screenshots.
+- Use an application rail on desktop, a compact navigation row on small screens, readable document typography, a slate/blue accent, and semantic verdict colors. Keep imagery out of the workspace so source text and quotations remain the focus.
+- Support System, Light and Dark appearance. Persist the selection locally and let native controls follow the active theme.
+
+### Implementation
+
+1. Split the editor, evidence report and benchmark into distinct surfaces. Keep pasted and uploaded sources visible and make the Atlas example easy to load.
+2. Add TXT/PDF drop-to-upload through the existing validated parser. Reuse the source metadata and page citations.
+3. Extend claim review with add/remove controls and preserve the distinction between an automatically extracted list and an intentionally edited list.
+4. Expose hybrid, lexical and semantic retrieval through the existing worker and engine. Add cancellation for model download and verification so users can recover from a slow or unintended run.
+5. Add searchable claims and evidence, per-citation copy and CSV report export. Preserve JSON and Markdown exports, local workspace save/restore and offline capability.
+6. Restyle the measured benchmark as its own view. Use keyboard-accessible controls, visible focus, reduced-motion support and responsive layouts.
+
+### Verification and release
+
+- Run production build, lint, type checking and tests.
+- Exercise drag-and-drop, theme persistence, model verification, filters, copy and downloads in the browser. Verify responsive layouts and an offline reload after online setup.
+- Refresh the README screenshots and feature documentation.
+- Push only the feature branch using the verified repository account. Open a PR with the milestone scope, wait for CI, and use an explicit squash message without automatic co-author trailers. Verify the deployed app and contributor sidebar.
