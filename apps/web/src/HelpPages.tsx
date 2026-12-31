@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, ArrowUpRight, ChevronDown, Copy, Mail } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ChevronDown, Copy, Download, Mail } from 'lucide-react';
 import { contactAddress, SiteFooter, SiteHeader } from './Site';
 import { examples } from './examples';
 
@@ -37,19 +37,24 @@ function CopyExample() {
   }
   return <section className="guide-example" aria-labelledby="copy-example-title">
     <h2 id="copy-example-title">Try an incident review</h2>
+    <p>The source file and answer below are ready to test. The file contains three short reports about the same outage.</p>
     <ol className="guide-steps copy-steps">
-      <li>Choose <strong>Copy sources</strong>. Open the workspace and paste into <strong>Source documents</strong>.</li>
-      <li>Come back to Docs and choose <strong>Copy answer</strong>. Your sources will still be in the workspace. Paste into <strong>Answer and claims</strong>.</li>
+      <li>Choose <strong>Download source TXT</strong> and <strong>Copy answer</strong>.</li>
+      <li>Open the workspace, upload <strong>harbor-checkout-sources.txt</strong>, and paste the answer into <strong>Answer and claims</strong>.</li>
       <li>Keep <strong>Hybrid (recommended)</strong> selected and choose <strong>Verify claims</strong>. Open the recovery-time result to see why 14 minutes was too early.</li>
     </ol>
     <div className="copy-example-grid">
-      <div><div className="copy-example-heading"><h3>Source text</h3><button className="button compact" onClick={() => void copy('Sources', source)}><Copy size={14} aria-hidden="true" />Copy sources</button></div>
-        <pre tabIndex={0} aria-label="Example source text">{source}</pre></div>
+      <div><div className="copy-example-heading"><h3>Source text</h3><a className="button compact" download="harbor-checkout-sources.txt"
+        href={'data:text/plain;charset=utf-8,' + encodeURIComponent(source)}><Download size={14} aria-hidden="true" />Download source TXT</a></div>
+        <pre tabIndex={0} aria-label="Example source text">{source}</pre>
+        <button className="text-button" onClick={() => void copy('Sources', source)}><Copy size={14} aria-hidden="true" />Copy sources instead</button>
+      </div>
       <div><div className="copy-example-heading"><h3>Answer</h3><button className="button compact" onClick={() => void copy('Answer', incident.answer)}><Copy size={14} aria-hidden="true" />Copy answer</button></div>
         <pre tabIndex={0} aria-label="Example answer">{incident.answer}</pre></div>
     </div>
     <p role="status">{status}</p>
-    <p>To see filenames on the citations, choose <strong>Incident review across three reports</strong> from Load example in the workspace.</p>
+    <p>Prefer to paste the sources? Use <strong>Copy sources instead</strong>, paste into <strong>Source documents</strong>, then return here to copy the answer.</p>
+    <p>For separate filenames on the citations, choose <strong>Incident review across three reports</strong> from Load example in the workspace.</p>
     <a className="landing-demo-link" href="#workspace">Open workspace <ArrowRight size={16} aria-hidden="true" /></a>
   </section>;
 }
@@ -60,9 +65,11 @@ export function Guide() {
     <SiteHeader active="docs" />
     <main id="docs-content" tabIndex={-1} className="landing-container help-page">
       <div className="help-intro">
-        <h1>User guide</h1><p>Check an answer, read its evidence, and keep a copy of the report.</p>
+        <h1>User guide</h1>
+        <p className="guide-definition">CitationGuard helps you check an answer against documents you provide. It breaks the answer into claims, shows which ones the documents support or contradict, and quotes the passages so you can check for yourself. If the sources disagree or leave a question open, it tells you that too. Your documents are processed in your browser.</p>
         <a className="button primary" href="#workspace">Open workspace <ArrowRight size={16} aria-hidden="true" /></a>
       </div>
+      <CopyExample />
       <div className="guide-grid">
         <section aria-labelledby="guide-start"><h2 id="guide-start">Run your first check</h2>
           <ol className="guide-steps">{steps.map(([title, copy]) => <li key={title}><h3>{title}</h3><p>{copy}</p></li>)}</ol>
@@ -88,7 +95,6 @@ export function Guide() {
           </div>
         </div>
       </section>
-      <CopyExample />
       <section className="guide-faq" aria-labelledby="guide-faq"><h2 id="guide-faq">Common questions</h2>
         <details><summary>Can I use it offline?<ChevronDown size={16} aria-hidden="true" /></summary><p>Yes, after the app and models have been downloaded. Run verification once while online, then use the same browser. If the browser clears its cache, download the models again.</p></details>
         <details><summary>Why did a PDF upload fail?<ChevronDown size={16} aria-hidden="true" /></summary><p>The PDF needs selectable text and must be 15 MB or smaller. For a scanned document, run text recognition before uploading or paste the extracted text.</p></details>

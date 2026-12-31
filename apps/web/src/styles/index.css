@@ -6,6 +6,7 @@
   --line: #dedede; --line-strong: #909090; --ink: #171717; --muted: #525252;
   --accent: #005ca9; --accent-ink: #005ca9; --accent-soft: #eaf3fa; --primary-ink: #ffffff;
   --green: #216e4d; --red: #a12635; --amber: #78560d; --neutral: #525252;
+  --dot-supported: #008043; --dot-contradicted: #ce2536; --dot-insufficient: #0076c9; --dot-conflicting: #a56000;
   --dark-bg: #151515; --dark-panel: #1d1d1d; --dark-field: #171717; --dark-subtle: #262626;
   --dark-line: #373737; --dark-strong: #696969; --dark-ink: #f2f2f2; --dark-muted: #b5b5b5;
   --dark-accent: #79b9f3; --dark-accent-soft: #233747;
@@ -16,6 +17,7 @@
   --line: var(--dark-line); --line-strong: var(--dark-strong); --ink: var(--dark-ink); --muted: var(--dark-muted);
   --accent: var(--dark-accent); --accent-ink: var(--dark-accent); --accent-soft: var(--dark-accent-soft); --primary-ink: #102136;
   --green: #83d4aa; --red: #ffa9b0; --amber: #e9c575; --neutral: #b5b5b5;
+  --dot-supported: #38e58e; --dot-contradicted: #ff6474; --dot-insufficient: #58b7ff; --dot-conflicting: #ffc047;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -24,6 +26,7 @@
     --line: var(--dark-line); --line-strong: var(--dark-strong); --ink: var(--dark-ink); --muted: var(--dark-muted);
     --accent: var(--dark-accent); --accent-ink: var(--dark-accent); --accent-soft: var(--dark-accent-soft); --primary-ink: #102136;
     --green: #83d4aa; --red: #ffa9b0; --amber: #e9c575; --neutral: #b5b5b5;
+    --dot-supported: #38e58e; --dot-contradicted: #ff6474; --dot-insufficient: #58b7ff; --dot-conflicting: #ffc047;
   }
 }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Aptos", "Segoe UI", system-ui, sans-serif; }
