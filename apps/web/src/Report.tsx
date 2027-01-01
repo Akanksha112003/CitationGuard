@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, CircleHelp, Copy, Search, X, TriangleAlert } from 'lucide-react';
+import { Check, ChevronDown, CircleHelp, Copy, Download, Search, X, TriangleAlert } from 'lucide-react';
 import type { VerificationReport, Verdict } from '@citationguard/engine';
 
 export const verdicts = {
@@ -57,8 +57,7 @@ export function Report({ report, busy }: { report?: VerificationReport; busy: bo
       {report && <span className="subtle">{report.summary.totalClaims} claims</span>}
     </div>
     {!report ? <div className="review-empty">
-      <h3>{busy ? 'Preparing the analysis' : 'No analysis yet'}</h3>
-      <p>{busy ? 'Results appear here when verification finishes.' : 'Run an analysis to see a verdict for each claim and the source passages behind it.'}</p>
+      <p>{busy ? 'Results appear when processing finishes.' : 'Verify claims to see verdicts and source passages here.'}</p>
     </div> : <>
       <div className="report-summary">
         <div><p>Groundedness</p><strong>{Math.round(report.summary.groundednessScore * 100)}<small>%</small></strong></div>
@@ -91,12 +90,15 @@ export function Report({ report, busy }: { report?: VerificationReport; busy: bo
         </figure>)}
         {message && <p role="status">{message}</p>}
       </div>}
-      <div className="report-export"><span>Export full report</span>
-        {(['json', 'md', 'csv'] as const).map(format => <button key={format} className="button compact" onClick={() => download(report, format)}>
-          {format === 'md' ? 'Markdown' : format.toUpperCase()}
-        </button>)}
-      </div>
-      <p className="export-note">Use JSON or Markdown to include all passages. CSV includes one passage per claim.</p>
+      <details className="report-export">
+        <summary><Download size={16} aria-hidden="true" />Export full report <ChevronDown size={16} className="export-chevron" aria-hidden="true" /></summary>
+        <div className="export-formats">
+          {(['json', 'md', 'csv'] as const).map(format => <button key={format} className="button compact" onClick={() => download(report, format)}>
+            {format === 'md' ? 'Markdown' : format.toUpperCase()}
+          </button>)}
+        </div>
+        <p className="export-note">JSON and Markdown include all passages. CSV includes one passage per claim.</p>
+      </details>
     </>}
   </section>;
 }

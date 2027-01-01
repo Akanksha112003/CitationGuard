@@ -40,7 +40,7 @@ function CopyExample() {
     <p>Seven sample documents include a signed rollout decision, a draft proposal, pilot metrics, and two records that disagree about how long backups are kept. Check the draft executive summary against them.</p>
     <div className="example-start">
       <a className="button primary" href="#workspace/interview">Try this example <ArrowRight size={16} aria-hidden="true" /></a>
-      <p>Fills the current workspace with the sample sources and answer. Then click <strong>Verify claims</strong>.</p>
+      <p>Opens the workspace with everything filled in. Click <strong>Verify claims</strong>.</p>
     </div>
     <details className="example-notes">
       <summary>What to look for in the report</summary>
@@ -55,7 +55,7 @@ function CopyExample() {
     <summary className="example-manual-title">Download the source TXT and copy the answer</summary>
     <ol className="guide-steps copy-steps">
       <li>Choose <strong>Download source TXT</strong> and <strong>Copy answer</strong>.</li>
-      <li><a className="manual-example-link" href="#workspace" target="_blank" rel="noopener">Open a fresh workspace</a>, upload <strong>northstar-migration-sources.txt</strong>, and paste the answer into <strong>Answer and claims</strong>.</li>
+      <li><a className="manual-example-link" href="#workspace" target="_blank" rel="noopener">Open a fresh workspace</a>, upload the TXT file, and paste the answer into <strong>Answer and claims</strong>.</li>
       <li>Keep <strong>Hybrid (recommended)</strong> selected and choose <strong>Verify claims</strong>. Open the backup retention result to compare the conflicting passages.</li>
     </ol>
     <div className="copy-example-grid">
@@ -68,9 +68,6 @@ function CopyExample() {
         <pre tabIndex={0} aria-label="Example answer">{example.answer}</pre></div>
     </div>
     <p role="status">{status}</p>
-    <p>Prefer to paste the sources? Use <strong>Copy sources instead</strong>, paste into <strong>Source documents</strong>, then return here to copy the answer.</p>
-    <p>Use <strong>Try this example</strong> to see citations attributed to each of the seven original source names.</p>
-    <a className="landing-demo-link" href="#workspace">Open workspace <ArrowRight size={16} aria-hidden="true" /></a>
     </details>
   </section>;
 }
@@ -80,7 +77,7 @@ export function Guide() {
     <main id="docs-content" tabIndex={-1} className="landing-container help-page">
       <div className="help-intro">
         <h1>User guide</h1>
-        <p className="guide-definition">CitationGuard helps you check an answer against documents you provide. It breaks the answer into claims, shows which ones the documents support or contradict, and quotes the passages so you can check for yourself. If the sources disagree or leave a question open, it tells you that too. Your documents are processed in your browser.</p>
+        <p className="guide-definition">CitationGuard checks an answer against your documents. It splits the answer into claims and quotes the passages behind each verdict, so you can check the evidence yourself. Your documents are processed in your browser.</p>
         <a className="button primary" href="#workspace">Open workspace <ArrowRight size={16} aria-hidden="true" /></a>
       </div>
       <CopyExample />
@@ -126,8 +123,7 @@ export function Contact() {
           <h1>Contact us</h1><p>Send a question, tell us about a problem, or suggest an improvement.</p>
           <a className="contact-address" href={'mailto:' + contactAddress}><Mail size={17} aria-hidden="true" />{contactAddress}</a>
         </div>
-        <form className="contact-form" action="https://mail.google.com/mail/" method="get" target="_blank" rel="noopener noreferrer" aria-labelledby="draft-title">
-          <h2 id="draft-title">Write a message</h2>
+        <form className="contact-form" action="https://mail.google.com/mail/" method="get" target="_blank" rel="noopener noreferrer" aria-label="Write a message">
           <input type="hidden" name="view" value="cm" /><input type="hidden" name="fs" value="1" />
           <input type="hidden" name="to" value={contactAddress} />
           <label htmlFor="contact-subject">Subject</label>
