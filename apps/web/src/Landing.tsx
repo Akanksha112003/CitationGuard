@@ -33,7 +33,7 @@ export function Landing() {
           <p>Give CitationGuard your documents and an answer. See what the sources support, contradict, or leave unresolved.</p>
           <div className="landing-actions">
             <a className="button primary" href="#workspace">Open workspace <ArrowRight size={17} aria-hidden="true" /></a>
-            <a className="landing-demo-link" href="#workspace/incident">Try the outage example <ArrowRight size={16} aria-hidden="true" /></a>
+            <a className="button" href="#workspace/incident">Try the outage example <ArrowRight size={16} aria-hidden="true" /></a>
           </div>
           <p className="landing-privacy"><ShieldCheck size={16} aria-hidden="true" />Verification runs in your browser.</p>
         </div>

@@ -42,8 +42,8 @@ export function SiteHeader({ active }: { active: 'home' | 'docs' | 'contact' | '
         <a className="workflow-link" href="#workflow" onClick={() => setOpen(false)}>How it works</a>
         <a href="#docs" aria-current={active === 'docs' ? 'page' : undefined} onClick={() => setOpen(false)}>Docs</a>
         <a href="#contact" aria-current={active === 'contact' ? 'page' : undefined} onClick={() => setOpen(false)}>Contact us</a>
-        <Appearance />
         <a href="#workspace" aria-current={active === 'workspace' ? 'page' : undefined} onClick={() => setOpen(false)}>Workspace</a>
+        <Appearance />
       </nav>
     </div>
   </header>;
