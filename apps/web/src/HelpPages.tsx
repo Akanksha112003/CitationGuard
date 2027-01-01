@@ -51,7 +51,8 @@ function CopyExample() {
         <li>The sources leave the hosting-cost savings claim unresolved.</li>
       </ul>
     </details>
-    <h3 className="example-manual-title">Try it with a TXT upload</h3>
+    <details className="example-manual">
+    <summary className="example-manual-title">Download the source TXT and copy the answer</summary>
     <ol className="guide-steps copy-steps">
       <li>Choose <strong>Download source TXT</strong> and <strong>Copy answer</strong>.</li>
       <li><a className="manual-example-link" href="#workspace" target="_blank" rel="noopener">Open a fresh workspace</a>, upload <strong>northstar-migration-sources.txt</strong>, and paste the answer into <strong>Answer and claims</strong>.</li>
@@ -70,12 +71,12 @@ function CopyExample() {
     <p>Prefer to paste the sources? Use <strong>Copy sources instead</strong>, paste into <strong>Source documents</strong>, then return here to copy the answer.</p>
     <p>Use <strong>Try this example</strong> to see citations attributed to each of the seven original source names.</p>
     <a className="landing-demo-link" href="#workspace">Open workspace <ArrowRight size={16} aria-hidden="true" /></a>
+    </details>
   </section>;
 }
 
 export function Guide() {
   return <div className="landing">
-    <a className="skip-link" href="#docs-content">Skip to guide</a>
     <main id="docs-content" tabIndex={-1} className="landing-container help-page">
       <div className="help-intro">
         <h1>User guide</h1>
@@ -119,7 +120,6 @@ export function Guide() {
 
 export function Contact() {
   return <div className="landing">
-    <a className="skip-link" href="#contact-content">Skip to contact form</a>
     <main id="contact-content" tabIndex={-1} className="landing-container help-page">
       <div className="contact-layout">
         <div className="help-intro">

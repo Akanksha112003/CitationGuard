@@ -43,14 +43,18 @@ async function readDocument(file: File): Promise<SourceDocument> {
   }
 }
 
-export function App({ requestedExample }: { requestedExample?: ExampleKey }) {
-  const [view, setView] = useState<'workspace' | 'benchmark'>('workspace');
+export function App({ requestedExample, benchmark = false }: { requestedExample?: ExampleKey; benchmark?: boolean }) {
+  const view = benchmark ? 'benchmark' : 'workspace';
   const [source, setSource] = useState('');
   const [answer, setAnswer] = useState('');
   const [files, setFiles] = useState<SourceDocument[]>([]);
   const [selectedExample, setSelectedExample] = useState<ExampleKey | ''>('');
   const [savedDraft, setSavedDraft] = useState<'checking' | 'empty' | 'saved' | 'unavailable'>('checking');
   const [draftMessage, setDraftMessage] = useState('');
+  const [edited, setEdited] = useState(false);
+  const [draftChanged, setDraftChanged] = useState(false);
+  const [uploadErrors, setUploadErrors] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [exampleContext, setExampleContext] = useState('');
   const [claims, setClaims] = useState<ExtractedClaim[] | null>(null);
   const [retrieval, setRetrieval] = useState<RetrievalMethod>('hybrid');
@@ -70,9 +74,34 @@ export function App({ requestedExample }: { requestedExample?: ExampleKey }) {
   const hasSource = Boolean(source.trim() || files.length);
   const documentCount = files.length + Number(Boolean(source.trim()));
   const estimate = claims?.length ?? extractClaims(answer).length;
+  const hasWorkspace = Boolean(source || answer || files.length || claims?.length || report);
+
+  function markEdited() {
+    setEdited(true);
+    setDraftChanged(true);
+    setDraftMessage('');
+    setExampleContext('');
+  }
+
+  function resetOpenWorkspace() {
+    if (!window.confirm('Clear the open workspace? The saved draft stays in this browser.')) return;
+    setSource(''); setAnswer(''); setFiles([]); setClaims(null); setReport(undefined);
+    setSelectedExample(''); setExampleContext(''); setUploadErrors([]); setEdited(false);
+    setDraftChanged(true); setDraftMessage(''); setOverDrop(false);
+    if (upload.current) upload.current.value = '';
+    clearFeedback();
+    setNotice('Workspace cleared.');
+    document.getElementById('source')?.focus();
+  }
 
   useEffect(() => { void prepareOfflineApp().then(setOfflineApp); }, []);
   useEffect(() => () => worker.current?.terminate(), []);
+  useEffect(() => {
+    if (!edited) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [edited]);
   useEffect(() => {
     let active = true;
     void restoreWorkspace().then(
@@ -114,7 +143,7 @@ export function App({ requestedExample }: { requestedExample?: ExampleKey }) {
   function startWorker(task: { type: 'extract'; answer: string } |
     { type: 'verify'; documents: SourceDocument[]; answer: string; claims: ExtractedClaim[]; retrieval: RetrievalMethod }) {
     clearFeedback();
-    setReport(undefined);
+    if (task.type === 'extract') setReport(undefined);
     setWorkerBusy(true);
     setStatus(task.type === 'extract' ? 'Starting claim splitting…' : 'Starting verification…');
     setModelDetail('');
@@ -123,8 +152,8 @@ export function App({ requestedExample }: { requestedExample?: ExampleKey }) {
       instance.onmessage = ({ data }) => {
         if (worker.current !== instance) return;
         if (data.type === 'status') { setStatus(data.text); setModelDetail(data.detail ?? ''); }
-        if (data.type === 'report') { setReport(data.report); finishWorker(); }
-        if (data.type === 'claims') { setClaims(data.claims); setNotice(data.notice ?? ''); finishWorker(); }
+        if (data.type === 'report') { setReport(data.report); setNotice('Verification complete. Your report is ready.'); finishWorker(); }
+        if (data.type === 'claims') { markEdited(); setClaims(data.claims); setNotice(data.notice ?? ''); finishWorker(); }
         if (data.type === 'error') { setError(data.text); finishWorker(); }
       };
       instance.onerror = () => {
@@ -161,18 +190,29 @@ export function App({ requestedExample }: { requestedExample?: ExampleKey }) {
   async function ingest(selected: File[]) {
     if (busy || !selected.length) return;
     setStatus('Reading documents…');
+    setUploading(true);
     clearFeedback();
-    setReport(undefined);
+    setUploadErrors([]);
     try {
       const loaded = await Promise.allSettled(selected.map(readDocument));
-      setFiles(current => [...current, ...loaded.flatMap(result => result.status === 'fulfilled' ? [result.value] : [])]);
-      setError(loaded.flatMap(result => result.status === 'rejected' ? [String(result.reason)] : []).join(' '));
+      const added = loaded.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
+      if (added.length) {
+        setFiles(current => [...current, ...added]);
+        setReport(undefined);
+        markEdited();
+      }
+      setUploadErrors(loaded.flatMap((result, index) => result.status === 'rejected'
+        ? [selected[index].name + ': ' + (result.reason instanceof Error ? result.reason.message : String(result.reason))] : []));
     } finally {
+      setUploading(false);
       setStatus('');
     }
   }
 
   async function manageWorkspace(action: 'save' | 'restore' | 'clear') {
+    if (action === 'restore' && (edited || report) && !window.confirm('Replace your current work with the saved draft?')) return;
+    if (action === 'clear' && !window.confirm('Delete the saved copy? The open workspace stays as it is.')) return;
+    if (action === 'save' && savedDraft === 'saved' && !window.confirm('Replace the saved copy with your current work?')) return;
     if (storage.current) {
       storage.current.open = false;
       storage.current.querySelector('summary')?.focus();
@@ -184,6 +224,8 @@ export function App({ requestedExample }: { requestedExample?: ExampleKey }) {
       if (action === 'save') {
         await saveWorkspace({ source, answer, files, claims: claims ?? [], claimsEdited: claims !== null, retrieval });
         setSavedDraft('saved');
+        setDraftChanged(false);
+        setEdited(false);
         setDraftMessage('Workspace saved in this browser.');
       } else if (action === 'restore') {
         const saved = await restoreWorkspace();
@@ -191,6 +233,9 @@ export function App({ requestedExample }: { requestedExample?: ExampleKey }) {
           setSource(saved.source); setAnswer(saved.answer); setFiles(saved.files);
           setExampleContext('');
           setSelectedExample('');
+          setEdited(false);
+          setDraftChanged(false);
+          setUploadErrors([]);
           setClaims((saved.claimsEdited ?? Boolean(saved.claims.length)) ? saved.claims : null);
           setRetrieval(saved.retrieval ?? 'hybrid');
           setReport(undefined);
@@ -210,15 +255,16 @@ export function App({ requestedExample }: { requestedExample?: ExampleKey }) {
   }
 
   const loadExample = useCallback((key: ExampleKey) => {
+    if ((edited || report) && !window.confirm('Load this example and replace your current work?')) return;
     const example = examples[key];
     setSelectedExample(key);
     setDraftMessage('');
     setSource(example.source ?? ''); setAnswer(example.answer); setFiles(example.documents ?? []); setClaims(null);
     setExampleContext(example.context ?? '');
     setReport(undefined); setError(''); setNotice('');
+    setEdited(false); setDraftChanged(true); setUploadErrors([]);
     setRetrieval('hybrid');
-    setView('workspace');
-  }, []);
+  }, [edited, report]);
 
   useEffect(() => {
     if (!requestedExample) {
@@ -230,20 +276,20 @@ export function App({ requestedExample }: { requestedExample?: ExampleKey }) {
   }, [requestedExample, busy, loadExample]);
 
   function updateClaims(next: ExtractedClaim[]) {
+    markEdited();
     setClaims(next);
     setReport(undefined);
   }
 
   return <>
-    <a className="skip-link" href="#main-content">Skip to workspace</a>
     <main id="main-content" className="landing-container workspace-main" tabIndex={-1}>
       <nav className="workspace-tabs" aria-label="Workspace views">
-        <button type="button" aria-current={view === 'workspace' ? 'page' : undefined} onClick={() => setView('workspace')}>
-          <LayoutDashboard size={16} aria-hidden="true" />Workspace
-        </button>
-        <button type="button" aria-current={view === 'benchmark' ? 'page' : undefined} onClick={() => setView('benchmark')}>
+        <a href="#workspace" aria-current={view === 'workspace' ? 'page' : undefined}>
+          <LayoutDashboard size={16} aria-hidden="true" />Verify
+        </a>
+        <a href="#benchmark" aria-current={view === 'benchmark' ? 'page' : undefined}>
           <BarChart3 size={16} aria-hidden="true" />Benchmark
-        </button>
+        </a>
       </nav>
         {view === 'benchmark' ? <Evaluation /> : <>
           <div className="page-heading">
@@ -256,7 +302,7 @@ export function App({ requestedExample }: { requestedExample?: ExampleKey }) {
                   <option value="" disabled>Choose an example…</option>
                   {Object.entries(examples).map(([key, example]) => <option key={key} value={key}>{example.name}</option>)}
                 </select>
-                <small id="example-help">{selectedExample ? 'Example loaded. Click Verify claims.' : 'Fills the sources and answer.'}</small>
+                <small id="example-help">{selectedExample ? (edited ? 'Example with your changes.' : 'Example loaded. Click Verify claims.') : 'Fills the sources and answer.'}</small>
               </div>
               <div className="workspace-control draft-control">
                 <span className="control-label">Local draft</span>
@@ -270,9 +316,10 @@ export function App({ requestedExample }: { requestedExample?: ExampleKey }) {
                   </div>
                 </details>
                 <small id="draft-state" role="status">{draftMessage || ({
-                  checking: 'Checking for a saved draft…', empty: 'No draft saved', saved: 'Draft saved in this browser', unavailable: 'Browser storage unavailable',
+                  checking: 'Checking for a saved draft…', empty: 'No draft saved', saved: draftChanged ? 'Saved copy does not include current changes.' : 'Draft saved in this browser', unavailable: 'Browser storage unavailable',
                 }[savedDraft])}</small>
               </div>
+              <button type="button" className="button clear-workspace" disabled={busy || !hasWorkspace} onClick={resetOpenWorkspace}>Clear workspace</button>
             </div>
           </div>
           {exampleContext && <p className="example-context">{exampleContext}</p>}
@@ -282,7 +329,7 @@ export function App({ requestedExample }: { requestedExample?: ExampleKey }) {
                 <div className="panel-heading"><div className="panel-title"><h2 id="sources-heading">Source documents</h2></div><span className="subtle">{documentCount} added</span></div>
                 <div className="editor-body">
                   <label className="sr-only" htmlFor="source">Source documents</label>
-                  <textarea id="source" name="source" rows={4} value={source} placeholder="Paste a source passage…" onChange={event => { setSource(event.target.value); setReport(undefined); }} />
+                  <textarea id="source" name="source" rows={4} value={source} placeholder="Paste a source passage…" onChange={event => { markEdited(); setSource(event.target.value); setReport(undefined); }} />
                   <input ref={upload} id="upload" className="sr-only" tabIndex={-1} aria-label="Upload TXT or PDF files" type="file" multiple accept=".txt,.pdf" onChange={event => {
                     const selected = Array.from(event.target.files ?? []);
                     event.target.value = '';
@@ -295,9 +342,11 @@ export function App({ requestedExample }: { requestedExample?: ExampleKey }) {
                     }}>
                     <Upload size={18} aria-hidden="true" /><span><strong>Upload or drop files</strong><small>PDF or TXT · up to 15 MB each</small></span>
                   </button>
+                  {uploading && <p className="control-help" role="status">Reading source files…</p>}
+                  {uploadErrors.length > 0 && <ul className="upload-errors" role="alert">{uploadErrors.map((message, index) => <li key={index}>{message}</li>)}</ul>}
                   {files.length > 0 && <ul className="source-list">{files.map(file => <li key={file.id}>
                     <FileText size={15} aria-hidden="true" /><span>{file.name}{file.pages ? ' · ' + file.pages.length + ' pages' : ''}</span>
-                    <button className="icon-button" aria-label={'Remove ' + file.name} onClick={() => { setFiles(current => current.filter(item => item.id !== file.id)); setReport(undefined); }}><X size={16} aria-hidden="true" /></button>
+                    <button className="icon-button" aria-label={'Remove ' + file.name} onClick={() => { markEdited(); setFiles(current => current.filter(item => item.id !== file.id)); setReport(undefined); }}><X size={16} aria-hidden="true" /></button>
                   </li>)}</ul>}
                 </div>
               </fieldset>
@@ -305,10 +354,17 @@ export function App({ requestedExample }: { requestedExample?: ExampleKey }) {
                 <div className="panel-heading"><div className="panel-title"><h2 id="answer-heading">Answer and claims</h2></div><span className="subtle">{estimate} {estimate === 1 ? 'claim' : 'claims'}</span></div>
                 <div className="editor-body">
                   <label className="sr-only" htmlFor="answer">Answer to verify</label>
-                  <textarea id="answer" name="answer" rows={4} value={answer} placeholder="Paste the answer you want to check…" onChange={event => { setAnswer(event.target.value); setClaims(null); setReport(undefined); }} />
+                  <textarea id="answer" name="answer" rows={4} value={answer} placeholder="Paste the answer you want to check…" onChange={event => {
+                    if (claims !== null && !window.confirm('Edit the answer and reset the reviewed claims?')) return;
+                    markEdited(); setAnswer(event.target.value); setClaims(null); setReport(undefined);
+                  }} />
                   <div className="claim-actions">
-                    <button className="button" disabled={!answer.trim()} onClick={() => updateClaims(extractClaims(answer))}>Review claims</button>
-                    <button className="text-button" aria-describedby="claim-splitting-help" disabled={!answer.trim() || typeof Worker === 'undefined'} onClick={() => startWorker({ type: 'extract', answer })}>Split with AI (optional)</button>
+                    <button className="button" disabled={!answer.trim()} onClick={() => {
+                      if (claims === null || window.confirm('Replace the reviewed claims with claims from the answer?')) updateClaims(extractClaims(answer));
+                    }}>Review claims</button>
+                    <button className="text-button" aria-describedby="claim-splitting-help" disabled={!answer.trim() || typeof Worker === 'undefined'} onClick={() => {
+                      if (claims === null || window.confirm('Replace the reviewed claims with new suggestions?')) startWorker({ type: 'extract', answer });
+                    }}>Split with AI (optional)</button>
                   </div>
                   <p className="control-help" id="claim-splitting-help">Review claims splits the answer by sentence. AI splitting can separate multiple facts in a sentence and downloads an extra model on first use.</p>
                   {claims && <div className="claim-editor">
@@ -321,19 +377,19 @@ export function App({ requestedExample }: { requestedExample?: ExampleKey }) {
                 </div>
               </fieldset>
               <div className="run-bar panel">
-                <label className="retrieval-control"><span>Find evidence</span><select aria-label="Retrieval method" aria-describedby="retrieval-help" value={retrieval} disabled={busy} onChange={event => setRetrieval(event.target.value as RetrievalMethod)}>
+                <label className="retrieval-control"><span>Find evidence</span><select aria-describedby="retrieval-help" value={retrieval} disabled={busy} onChange={event => { markEdited(); setRetrieval(event.target.value as RetrievalMethod); setReport(undefined); }}>
                   <option value="hybrid">Hybrid (recommended)</option><option value="lexical">Exact words</option><option value="semantic">Similar meaning</option>
                 </select></label>
                 <div className="run-actions">
                   {workerBusy && <button className="button" onClick={cancel}>Cancel</button>}
-                  <button className="button primary" disabled={busy || !hasSource || !(claims?.some(claim => claim.text.trim()) ?? answer.trim()) || typeof Worker === 'undefined'} onClick={run}>Verify claims</button>
+                  <button className="button primary" disabled={busy || !hasSource || !(claims?.some(claim => claim.text.trim()) ?? estimate) || typeof Worker === 'undefined'} onClick={run}>Verify claims</button>
                   {report && <button className="button mobile-report-link" onClick={() => {
                     const heading = document.getElementById('review-title');
                     heading?.focus({ preventScroll: true });
                     heading?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
                   }}>View report</button>}
                 </div>
-                <p className="control-help run-help" id="retrieval-help">{evidenceHelp[retrieval]}</p>
+                <p className="control-help run-help" id="retrieval-help">{!hasSource ? 'Add a source document or paste a passage to start.' : !estimate ? 'Add an answer with at least one claim.' : evidenceHelp[retrieval]}</p>
               </div>
               {status && <div className="feedback" role="status"><strong>{status}</strong>{modelDetail && <p>{modelDetail}</p>}</div>}
               {notice && <p className="feedback" role="status">{notice}</p>}
