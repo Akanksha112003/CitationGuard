@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BarChart3, ChevronDown, FileText, LayoutDashboard, Plus, Trash2, Upload, X } from 'lucide-react';
+import { ChevronDown, FileText, Plus, Trash2, Upload, X } from 'lucide-react';
 import { extractClaims, type ExtractedClaim, type RetrievalMethod, type SourceDocument, type VerificationReport } from '@citationguard/engine';
-import { Evaluation } from './Evaluation';
 import { Report } from './Report';
 import { examples, type ExampleKey } from './examples';
 import { prepareOfflineApp } from './offline';
@@ -43,8 +42,7 @@ async function readDocument(file: File): Promise<SourceDocument> {
   }
 }
 
-export function App({ requestedExample, benchmark = false }: { requestedExample?: ExampleKey; benchmark?: boolean }) {
-  const view = benchmark ? 'benchmark' : 'workspace';
+export function App({ requestedExample }: { requestedExample?: ExampleKey }) {
   const [source, setSource] = useState('');
   const [answer, setAnswer] = useState('');
   const [files, setFiles] = useState<SourceDocument[]>([]);
@@ -280,124 +278,112 @@ export function App({ requestedExample, benchmark = false }: { requestedExample?
     setReport(undefined);
   }
 
-  return <>
-    <main id="main-content" className="landing-container workspace-main" tabIndex={-1}>
-      <nav className="workspace-tabs" aria-label="Workspace views">
-        <a href="#workspace" aria-current={view === 'workspace' ? 'page' : undefined}>
-          <LayoutDashboard size={16} aria-hidden="true" />Verify
-        </a>
-        <a href="#benchmark" aria-current={view === 'benchmark' ? 'page' : undefined}>
-          <BarChart3 size={16} aria-hidden="true" />Benchmark
-        </a>
-      </nav>
-        {view === 'benchmark' ? <Evaluation /> : <>
-          <div className="page-heading">
-            <h1>Verify an answer</h1>
+  return <main id="main-content" className="landing-container workspace-main" tabIndex={-1}>
+    <div className="page-heading">
+      <h1>Verify an answer</h1>
+    </div>
+    <div className="page-actions" role="group" aria-label="Workspace actions">
+      <div className="workspace-control example-control">
+        <label htmlFor="example-picker">Load example</label>
+        <select id="example-picker" className="control-select" aria-describedby="example-help" value={selectedExample} disabled={busy}
+          onChange={event => loadExample(event.target.value as ExampleKey)}>
+          <option value="" disabled>Choose an example…</option>
+          {Object.entries(examples).map(([key, example]) => <option key={key} value={key}>{example.name}</option>)}
+        </select>
+        <small id="example-help">{selectedExample ? (edited ? 'Example with your changes.' : 'Example loaded. Click Verify claims.') : 'Loads sample sources and an answer.'}</small>
+      </div>
+      <div className="workspace-control draft-control">
+        <span className="control-label">Local draft</span>
+        <details ref={storage} className="storage-menu">
+          <summary className="button" aria-label="Draft options" aria-describedby="draft-state">Options<ChevronDown size={14} aria-hidden="true" /></summary>
+          <div className="menu-content">
+            <p>Keep one copy of your sources, answer, and claim edits in this browser. Saving again replaces that copy.</p>
+            <button disabled={busy || savedDraft === 'checking' || savedDraft === 'unavailable' || (!hasSource && !answer.trim())} onClick={() => void manageWorkspace('save')}>Save current work</button>
+            <button disabled={busy || savedDraft !== 'saved'} onClick={() => void manageWorkspace('restore')}>Replace current work with saved draft</button>
+            <button disabled={busy || savedDraft !== 'saved'} onClick={() => void manageWorkspace('clear')}>Delete saved copy</button>
           </div>
-          <div className="page-actions" role="group" aria-label="Workspace actions">
-            <div className="workspace-control example-control">
-              <label htmlFor="example-picker">Load example</label>
-              <select id="example-picker" className="control-select" aria-describedby="example-help" value={selectedExample} disabled={busy}
-                onChange={event => loadExample(event.target.value as ExampleKey)}>
-                <option value="" disabled>Choose an example…</option>
-                {Object.entries(examples).map(([key, example]) => <option key={key} value={key}>{example.name}</option>)}
-              </select>
-              <small id="example-help">{selectedExample ? (edited ? 'Example with your changes.' : 'Example loaded. Click Verify claims.') : 'Loads sample sources and an answer.'}</small>
-            </div>
-            <div className="workspace-control draft-control">
-              <span className="control-label">Local draft</span>
-              <details ref={storage} className="storage-menu">
-                <summary className="button" aria-label="Draft options" aria-describedby="draft-state">Options<ChevronDown size={14} aria-hidden="true" /></summary>
-                <div className="menu-content">
-                  <p>Keep one copy of your sources, answer, and claim edits in this browser. Saving again replaces that copy.</p>
-                  <button disabled={busy || savedDraft === 'checking' || savedDraft === 'unavailable' || (!hasSource && !answer.trim())} onClick={() => void manageWorkspace('save')}>Save current work</button>
-                  <button disabled={busy || savedDraft !== 'saved'} onClick={() => void manageWorkspace('restore')}>Replace current work with saved draft</button>
-                  <button disabled={busy || savedDraft !== 'saved'} onClick={() => void manageWorkspace('clear')}>Delete saved copy</button>
-                </div>
-              </details>
-              <small id="draft-state" role="status">{draftMessage || ({
-                checking: 'Checking for a saved draft…', empty: 'No draft saved', saved: draftChanged ? 'Saved copy does not include current changes.' : 'Draft saved in this browser', unavailable: 'Browser storage unavailable',
-              }[savedDraft])}</small>
-            </div>
-            <button type="button" className="button clear-workspace" disabled={busy || !hasWorkspace} onClick={resetOpenWorkspace}>Clear workspace</button>
+        </details>
+        <small id="draft-state" role="status">{draftMessage || ({
+          checking: 'Checking for a saved draft…', empty: 'No draft saved', saved: draftChanged ? 'Saved copy does not include current changes.' : 'Draft saved in this browser', unavailable: 'Browser storage unavailable',
+        }[savedDraft])}</small>
+      </div>
+      <button type="button" className="button clear-workspace" disabled={busy || !hasWorkspace} onClick={resetOpenWorkspace}>Clear workspace</button>
+    </div>
+    {exampleContext && <p className="example-context">{exampleContext}</p>}
+    <div className="workspace-layout">
+      <div className="draft">
+        <fieldset disabled={busy} className="panel editor-panel" aria-labelledby="sources-heading">
+          <div className="panel-heading"><div className="panel-title"><h2 id="sources-heading">Source documents</h2></div><span className="subtle">{documentCount} added</span></div>
+          <div className="editor-body">
+            <label className="sr-only" htmlFor="source">Source documents</label>
+            <textarea id="source" name="source" rows={4} value={source} placeholder="Paste a source passage…" onChange={event => { markEdited(); setSource(event.target.value); setReport(undefined); }} />
+            <input ref={upload} id="upload" className="sr-only" tabIndex={-1} aria-label="Upload TXT or PDF files" type="file" multiple accept=".txt,.pdf" onChange={event => {
+              const selected = Array.from(event.target.files ?? []);
+              event.target.value = '';
+              void ingest(selected);
+            }} />
+            <button type="button" className={'upload-zone' + (overDrop ? ' drag-over' : '')} onClick={() => upload.current?.click()}
+              onDragOver={event => { if (event.dataTransfer.types.includes('Files')) { event.preventDefault(); setOverDrop(true); } }}
+              onDragLeave={() => setOverDrop(false)} onDrop={event => {
+                event.preventDefault(); setOverDrop(false); void ingest(Array.from(event.dataTransfer.files));
+              }}>
+              <Upload size={18} aria-hidden="true" /><span><strong>Upload or drop files</strong><small>PDF or TXT · up to 15 MB each</small></span>
+            </button>
+            {uploading && <p className="control-help" role="status">Reading source files…</p>}
+            {uploadErrors.length > 0 && <ul className="upload-errors" role="alert">{uploadErrors.map((message, index) => <li key={index}>{message}</li>)}</ul>}
+            {files.length > 0 && <ul className="source-list">{files.map(file => <li key={file.id}>
+              <FileText size={15} aria-hidden="true" /><span>{file.name}{file.pages ? ' · ' + file.pages.length + ' pages' : ''}</span>
+              <button className="icon-button" aria-label={'Remove ' + file.name} onClick={() => { markEdited(); setFiles(current => current.filter(item => item.id !== file.id)); setReport(undefined); }}><X size={16} aria-hidden="true" /></button>
+            </li>)}</ul>}
           </div>
-          {exampleContext && <p className="example-context">{exampleContext}</p>}
-          <div className="workspace-layout">
-            <div className="draft">
-              <fieldset disabled={busy} className="panel editor-panel" aria-labelledby="sources-heading">
-                <div className="panel-heading"><div className="panel-title"><h2 id="sources-heading">Source documents</h2></div><span className="subtle">{documentCount} added</span></div>
-                <div className="editor-body">
-                  <label className="sr-only" htmlFor="source">Source documents</label>
-                  <textarea id="source" name="source" rows={4} value={source} placeholder="Paste a source passage…" onChange={event => { markEdited(); setSource(event.target.value); setReport(undefined); }} />
-                  <input ref={upload} id="upload" className="sr-only" tabIndex={-1} aria-label="Upload TXT or PDF files" type="file" multiple accept=".txt,.pdf" onChange={event => {
-                    const selected = Array.from(event.target.files ?? []);
-                    event.target.value = '';
-                    void ingest(selected);
-                  }} />
-                  <button type="button" className={'upload-zone' + (overDrop ? ' drag-over' : '')} onClick={() => upload.current?.click()}
-                    onDragOver={event => { if (event.dataTransfer.types.includes('Files')) { event.preventDefault(); setOverDrop(true); } }}
-                    onDragLeave={() => setOverDrop(false)} onDrop={event => {
-                      event.preventDefault(); setOverDrop(false); void ingest(Array.from(event.dataTransfer.files));
-                    }}>
-                    <Upload size={18} aria-hidden="true" /><span><strong>Upload or drop files</strong><small>PDF or TXT · up to 15 MB each</small></span>
-                  </button>
-                  {uploading && <p className="control-help" role="status">Reading source files…</p>}
-                  {uploadErrors.length > 0 && <ul className="upload-errors" role="alert">{uploadErrors.map((message, index) => <li key={index}>{message}</li>)}</ul>}
-                  {files.length > 0 && <ul className="source-list">{files.map(file => <li key={file.id}>
-                    <FileText size={15} aria-hidden="true" /><span>{file.name}{file.pages ? ' · ' + file.pages.length + ' pages' : ''}</span>
-                    <button className="icon-button" aria-label={'Remove ' + file.name} onClick={() => { markEdited(); setFiles(current => current.filter(item => item.id !== file.id)); setReport(undefined); }}><X size={16} aria-hidden="true" /></button>
-                  </li>)}</ul>}
-                </div>
-              </fieldset>
-              <fieldset disabled={busy} className="panel editor-panel" aria-labelledby="answer-heading">
-                <div className="panel-heading"><div className="panel-title"><h2 id="answer-heading">Answer and claims</h2></div><span className="subtle">{estimate} {estimate === 1 ? 'claim' : 'claims'}</span></div>
-                <div className="editor-body">
-                  <label className="sr-only" htmlFor="answer">Answer to verify</label>
-                  <textarea id="answer" name="answer" rows={4} value={answer} placeholder="Paste the answer you want to check…" onChange={event => {
-                    if (claims !== null && !window.confirm('Edit the answer and reset the reviewed claims?')) return;
-                    markEdited(); setAnswer(event.target.value); setClaims(null); setReport(undefined);
-                  }} />
-                  <div className="claim-actions">
-                    <button className="button" disabled={!answer.trim()} onClick={() => {
-                      if (claims === null || window.confirm('Replace the reviewed claims with claims from the answer?')) updateClaims(extractClaims(answer));
-                    }}>Review claims</button>
-                    <button className="text-button" aria-describedby="claim-splitting-help" disabled={!answer.trim() || typeof Worker === 'undefined'} onClick={() => {
-                      if (claims === null || window.confirm('Replace the reviewed claims with new suggestions?')) startWorker({ type: 'extract', answer });
-                    }}>Split with AI (optional)</button>
-                  </div>
-                  <p className="control-help" id="claim-splitting-help">Review claims splits by sentence. AI can split a sentence into separate facts and downloads an extra model on first use.</p>
-                  {claims && <div className="claim-editor">
-                    {claims.map((claim, index) => <div key={claim.id} className="claim-input">
-                      <input aria-label={'Claim ' + (index + 1)} value={claim.text} onChange={event => updateClaims(claims.map(item => item.id === claim.id ? { ...item, text: event.target.value } : item))} />
-                      <button className="icon-button" aria-label={'Remove claim ' + (index + 1)} onClick={() => updateClaims(claims.filter(item => item.id !== claim.id))}><Trash2 size={15} aria-hidden="true" /></button>
-                    </div>)}
-                    <button className="text-button" onClick={() => updateClaims([...claims, { id: crypto.randomUUID(), text: '', sourceSentence: '', method: 'deterministic' }])}><Plus size={16} aria-hidden="true" />Add claim</button>
-                  </div>}
-                </div>
-              </fieldset>
-              <div className="run-bar panel">
-                <label className="retrieval-control"><span>Find evidence</span><select className="control-select" aria-describedby="retrieval-help" value={retrieval} disabled={busy} onChange={event => { markEdited(); setRetrieval(event.target.value as RetrievalMethod); setReport(undefined); }}>
-                  <option value="hybrid">Hybrid (recommended)</option><option value="lexical">Exact words</option><option value="semantic">Similar meaning</option>
-                </select></label>
-                <div className="run-actions">
-                  {workerBusy && <button className="button" onClick={cancel}>Cancel</button>}
-                  <button className="button primary" disabled={busy || !hasSource || !(claims?.some(claim => claim.text.trim()) ?? estimate) || typeof Worker === 'undefined'} onClick={run}>Verify claims</button>
-                  {report && <button className="button mobile-report-link" onClick={() => {
-                    const heading = document.getElementById('review-title');
-                    heading?.focus({ preventScroll: true });
-                    heading?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-                  }}>View report</button>}
-                </div>
-                <p className="control-help run-help" id="retrieval-help">{!hasSource ? 'Add a source document or paste a passage to start.' : !estimate ? 'Add an answer with at least one claim.' : evidenceHelp[retrieval]}</p>
-              </div>
-              {status && <div className="feedback" role="status"><strong>{status}</strong>{modelDetail && <p>{modelDetail}</p>}</div>}
-              {notice && <p className="feedback" role="status">{notice}</p>}
-              {error && <p className="feedback error" role="alert">{error}</p>}
-              {typeof Worker === 'undefined' && <p className="feedback error" role="alert">This browser does not support local inference workers.</p>}
+        </fieldset>
+        <fieldset disabled={busy} className="panel editor-panel" aria-labelledby="answer-heading">
+          <div className="panel-heading"><div className="panel-title"><h2 id="answer-heading">Answer and claims</h2></div><span className="subtle">{estimate} {estimate === 1 ? 'claim' : 'claims'}</span></div>
+          <div className="editor-body">
+            <label className="sr-only" htmlFor="answer">Answer to verify</label>
+            <textarea id="answer" name="answer" rows={4} value={answer} placeholder="Paste the answer you want to check…" onChange={event => {
+              if (claims !== null && !window.confirm('Edit the answer and reset the reviewed claims?')) return;
+              markEdited(); setAnswer(event.target.value); setClaims(null); setReport(undefined);
+            }} />
+            <div className="claim-actions">
+              <button className="button" disabled={!answer.trim()} onClick={() => {
+                if (claims === null || window.confirm('Replace the reviewed claims with claims from the answer?')) updateClaims(extractClaims(answer));
+              }}>Review claims</button>
+              <button className="text-button" aria-describedby="claim-splitting-help" disabled={!answer.trim() || typeof Worker === 'undefined'} onClick={() => {
+                if (claims === null || window.confirm('Replace the reviewed claims with new suggestions?')) startWorker({ type: 'extract', answer });
+              }}>Split with AI (optional)</button>
             </div>
-            <Report key={report?.id ?? 'empty'} report={report} busy={workerBusy} />
+            <p className="control-help" id="claim-splitting-help">Review claims splits by sentence. AI can split a sentence into separate facts and downloads an extra model on first use.</p>
+            {claims && <div className="claim-editor">
+              {claims.map((claim, index) => <div key={claim.id} className="claim-input">
+                <input aria-label={'Claim ' + (index + 1)} value={claim.text} onChange={event => updateClaims(claims.map(item => item.id === claim.id ? { ...item, text: event.target.value } : item))} />
+                <button className="icon-button" aria-label={'Remove claim ' + (index + 1)} onClick={() => updateClaims(claims.filter(item => item.id !== claim.id))}><Trash2 size={15} aria-hidden="true" /></button>
+              </div>)}
+              <button className="text-button" onClick={() => updateClaims([...claims, { id: crypto.randomUUID(), text: '', sourceSentence: '', method: 'deterministic' }])}><Plus size={16} aria-hidden="true" />Add claim</button>
+            </div>}
           </div>
-        </>}
-    </main>
-  </>;
+        </fieldset>
+        <div className="run-bar panel">
+          <label className="retrieval-control"><span>Find evidence</span><select className="control-select" aria-describedby="retrieval-help" value={retrieval} disabled={busy} onChange={event => { markEdited(); setRetrieval(event.target.value as RetrievalMethod); setReport(undefined); }}>
+            <option value="hybrid">Hybrid (recommended)</option><option value="lexical">Exact words</option><option value="semantic">Similar meaning</option>
+          </select></label>
+          <div className="run-actions">
+            {workerBusy && <button className="button" onClick={cancel}>Cancel</button>}
+            <button className="button primary" disabled={busy || !hasSource || !(claims?.some(claim => claim.text.trim()) ?? estimate) || typeof Worker === 'undefined'} onClick={run}>Verify claims</button>
+            {report && <button className="button mobile-report-link" onClick={() => {
+              const heading = document.getElementById('review-title');
+              heading?.focus({ preventScroll: true });
+              heading?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+            }}>View report</button>}
+          </div>
+          <p className="control-help run-help" id="retrieval-help">{!hasSource ? 'Add a source document or paste a passage to start.' : !estimate ? 'Add an answer with at least one claim.' : evidenceHelp[retrieval]}</p>
+        </div>
+        {status && <div className="feedback" role="status"><strong>{status}</strong>{modelDetail && <p>{modelDetail}</p>}</div>}
+        {notice && <p className="feedback" role="status">{notice}</p>}
+        {error && <p className="feedback error" role="alert">{error}</p>}
+        {typeof Worker === 'undefined' && <p className="feedback error" role="alert">This browser does not support local inference workers.</p>}
+      </div>
+      <Report key={report?.id ?? 'empty'} report={report} busy={workerBusy} />
+    </div>
+  </main>;
 }
