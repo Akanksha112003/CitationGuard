@@ -1,18 +1,46 @@
-import { ArrowUpRight, ShieldCheck } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, Menu, ShieldCheck, X } from 'lucide-react';
 import { Appearance } from './Appearance';
 
 export const contactAddress = 'guptaakanksha1110@gmail.com';
 
-export function SiteHeader({ active }: { active: 'home' | 'docs' | 'contact' }) {
-  return <header className="landing-header">
+export function SiteHeader({ active }: { active: 'home' | 'docs' | 'contact' | 'workspace' }) {
+  const [open, setOpen] = useState(false);
+  const header = useRef<HTMLElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function outside(event: PointerEvent) {
+      if (event.target instanceof Node && !header.current?.contains(event.target)) setOpen(false);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      menuButton.current?.focus();
+    }
+    const close = () => setOpen(false);
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    window.addEventListener('hashchange', close);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+      window.removeEventListener('hashchange', close);
+    };
+  }, [open]);
+
+  return <header className="landing-header" ref={header}>
     <div className="landing-container landing-header-inner">
-      <a href="#home" className="landing-brand"><ShieldCheck size={22} aria-hidden="true" />CitationGuard</a>
-      <nav aria-label="Site" className="landing-nav">
-        <a className="workflow-link" href="#workflow">How it works</a>
-        <a href="#docs" aria-current={active === 'docs' ? 'page' : undefined}>Docs</a>
-        <a href="#contact" aria-current={active === 'contact' ? 'page' : undefined}>Contact us</a>
+      <a href="#home" className="landing-brand" aria-label="CitationGuard home" onClick={() => setOpen(false)}><ShieldCheck size={22} aria-hidden="true" />CitationGuard</a>
+      <button ref={menuButton} className="button site-menu-toggle" type="button" aria-expanded={open} aria-controls="site-navigation"
+        onClick={() => setOpen(value => !value)}>{open ? <X size={17} aria-hidden="true" /> : <Menu size={17} aria-hidden="true" />}Menu</button>
+      <nav id="site-navigation" aria-label="Site" className="landing-nav" data-open={open}>
+        <a className="workflow-link" href="#workflow" onClick={() => setOpen(false)}>How it works</a>
+        <a href="#docs" aria-current={active === 'docs' ? 'page' : undefined} onClick={() => setOpen(false)}>Docs</a>
+        <a href="#contact" aria-current={active === 'contact' ? 'page' : undefined} onClick={() => setOpen(false)}>Contact us</a>
         <Appearance />
-        <a className="button" href="#workspace">Workspace</a>
+        <a className="button" href="#workspace" aria-current={active === 'workspace' ? 'page' : undefined} onClick={() => setOpen(false)}>Workspace</a>
       </nav>
     </div>
   </header>;

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight, ArrowUpRight, ChevronDown, Copy, Download, Mail } from 'lucide-react';
-import { contactAddress, SiteFooter, SiteHeader } from './Site';
+import { contactAddress } from './Site';
 import { examples } from './examples';
 
 const steps = [
@@ -76,7 +76,6 @@ function CopyExample() {
 export function Guide() {
   return <div className="landing">
     <a className="skip-link" href="#docs-content">Skip to guide</a>
-    <SiteHeader active="docs" />
     <main id="docs-content" tabIndex={-1} className="landing-container help-page">
       <div className="help-intro">
         <h1>User guide</h1>
@@ -115,14 +114,12 @@ export function Guide() {
         <details><summary>Does CitationGuard check the web?<ChevronDown size={16} aria-hidden="true" /></summary><p>No. It compares claims with the sources you provide. Open the cited passage to confirm an important result.</p></details>
       </section>
     </main>
-    <SiteFooter />
   </div>;
 }
 
 export function Contact() {
   return <div className="landing">
     <a className="skip-link" href="#contact-content">Skip to contact form</a>
-    <SiteHeader active="contact" />
     <main id="contact-content" tabIndex={-1} className="landing-container help-page">
       <div className="contact-layout">
         <div className="help-intro">
@@ -142,6 +139,5 @@ export function Contact() {
         </form>
       </div>
     </main>
-    <SiteFooter />
   </div>;
 }

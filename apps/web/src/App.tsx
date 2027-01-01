@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BarChart3, ChevronDown, FileText, LayoutDashboard, Plus, ShieldCheck, Trash2, Upload, X } from 'lucide-react';
+import { BarChart3, ChevronDown, FileText, LayoutDashboard, Plus, Trash2, Upload, X } from 'lucide-react';
 import { extractClaims, type ExtractedClaim, type RetrievalMethod, type SourceDocument, type VerificationReport } from '@citationguard/engine';
 import { Evaluation } from './Evaluation';
-import { Appearance } from './Appearance';
 import { Report } from './Report';
 import { examples, type ExampleKey } from './examples';
 import { prepareOfflineApp } from './offline';
@@ -235,29 +234,17 @@ export function App({ requestedExample }: { requestedExample?: ExampleKey }) {
     setReport(undefined);
   }
 
-  return <div className="shell">
+  return <>
     <a className="skip-link" href="#main-content">Skip to workspace</a>
-    <aside className="sidebar">
-      <a className="brand" href="#home" aria-label="CitationGuard home"><span className="brand-mark"><ShieldCheck size={22} aria-hidden="true" /></span>
-        <span><strong>CitationGuard</strong><small>Evidence workspace</small></span>
-      </a>
-      <nav aria-label="Application" className="navigation">
-        <button aria-current={view === 'workspace' ? 'page' : undefined} onClick={() => setView('workspace')}><LayoutDashboard size={17} aria-hidden="true" />Workspace</button>
-        <button aria-current={view === 'benchmark' ? 'page' : undefined} onClick={() => setView('benchmark')}><BarChart3 size={17} aria-hidden="true" />Benchmark</button>
+    <main id="main-content" className="landing-container workspace-main" tabIndex={-1}>
+      <nav className="workspace-tabs" aria-label="Workspace views">
+        <button type="button" aria-current={view === 'workspace' ? 'page' : undefined} onClick={() => setView('workspace')}>
+          <LayoutDashboard size={16} aria-hidden="true" />Workspace
+        </button>
+        <button type="button" aria-current={view === 'benchmark' ? 'page' : undefined} onClick={() => setView('benchmark')}>
+          <BarChart3 size={16} aria-hidden="true" />Benchmark
+        </button>
       </nav>
-      <div className="sidebar-footer">
-        <a href="https://github.com/Akanksha112003/CitationGuard" target="_blank" rel="noreferrer">GitHub</a>
-        <div className="local-engine"><span><strong>Local inference</strong><small>Sources stay on this device</small></span></div>
-      </div>
-    </aside>
-    <div className="surface">
-      <header className="topbar">
-        <div className="breadcrumb"><span>CitationGuard</span><span aria-hidden="true">/</span><strong>{view === 'workspace' ? 'Workspace' : 'Benchmark'}</strong></div>
-        <nav aria-label="Help and appearance" className="workspace-help">
-          <a href="#docs">Docs</a><a href="#contact">Contact us</a><Appearance />
-        </nav>
-      </header>
-      <main id="main-content" tabIndex={-1}>
         {view === 'benchmark' ? <Evaluation /> : <>
           <div className="page-heading">
             <div><h1>Verify an answer</h1><p>Check each claim against the documents you trust.</p></div>
@@ -340,6 +327,11 @@ export function App({ requestedExample }: { requestedExample?: ExampleKey }) {
                 <div className="run-actions">
                   {workerBusy && <button className="button" onClick={cancel}>Cancel</button>}
                   <button className="button primary" disabled={busy || !hasSource || !(claims?.some(claim => claim.text.trim()) ?? answer.trim()) || typeof Worker === 'undefined'} onClick={run}>Verify claims</button>
+                  {report && <button className="button mobile-report-link" onClick={() => {
+                    const heading = document.getElementById('review-title');
+                    heading?.focus({ preventScroll: true });
+                    heading?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+                  }}>View report</button>}
                 </div>
                 <p className="control-help run-help" id="retrieval-help">{evidenceHelp[retrieval]}</p>
               </div>
@@ -350,9 +342,8 @@ export function App({ requestedExample }: { requestedExample?: ExampleKey }) {
             </div>
             <Report key={report?.id ?? 'empty'} report={report} busy={workerBusy} />
           </div>
-          <footer className="workspace-footer"><span>{offlineApp ? 'App available offline after model download' : 'Models download on the first run'}</span></footer>
+          <p className="workspace-offline">{offlineApp ? 'App available offline after model download' : 'Models download on the first run'}</p>
         </>}
-      </main>
-    </div>
-  </div>;
+    </main>
+  </>;
 }

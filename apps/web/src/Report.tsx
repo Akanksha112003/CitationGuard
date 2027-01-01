@@ -53,7 +53,7 @@ export function Report({ report, busy }: { report?: VerificationReport; busy: bo
   const active = results.find(result => result.claim.id === selection) ?? results[0];
 
   return <section className="review panel" aria-labelledby="review-title">
-    <div className="panel-heading"><div className="panel-title"><h2 id="review-title">Evidence review</h2></div>
+    <div className="panel-heading"><div className="panel-title"><h2 id="review-title" tabIndex={-1}>Evidence review</h2></div>
       {report && <span className="subtle">{report.summary.totalClaims} claims</span>}
     </div>
     {!report ? <div className="review-empty">

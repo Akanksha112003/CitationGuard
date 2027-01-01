@@ -4,6 +4,7 @@ import { App } from './App';
 import { Landing } from './Landing';
 import { Contact, Guide } from './HelpPages';
 import { AppearanceProvider } from './Appearance';
+import { SiteFooter, SiteHeader } from './Site';
 import './styles/index.css';
 
 function requestedExample(hash: string): 'interview' | 'incident' | undefined {
@@ -48,12 +49,16 @@ function CitationGuard() {
     document.getElementById(pageContent[page])?.focus({ preventScroll: true });
   }, [page]);
 
-  return <>
-    {page === 'home' && <Landing />}
-    {page === 'docs' && <Guide />}
-    {page === 'contact' && <Contact />}
-    {workspaceOpened && <div hidden={page !== 'workspace'}><App requestedExample={example} /></div>}
-  </>;
+  return <div className="site-frame">
+    <SiteHeader active={page} />
+    <div className="site-content">
+      {page === 'home' && <div className="page-arrival"><Landing /></div>}
+      {page === 'docs' && <div className="page-arrival"><Guide /></div>}
+      {page === 'contact' && <div className="page-arrival"><Contact /></div>}
+      {workspaceOpened && <div className="page-arrival" hidden={page !== 'workspace'}><App requestedExample={example} /></div>}
+    </div>
+    <SiteFooter />
+  </div>;
 }
 
 createRoot(document.getElementById('root')!).render(

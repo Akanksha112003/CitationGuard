@@ -73,3 +73,11 @@ Put a plain-language description at the top of Docs. Give the incident example a
 - Explain each model by name as it prepares. State why the files are needed and that the browser reuses them while they are cached.
 - Put the hosted app and research-paper upload limits first in the README. Keep technical material collapsed.
 - Exercise the prefilled and downloaded examples, model progress and cache reuse, full PDF ingestion, and release checks.
+
+## M11 · Workspace controls
+
+Make the landing example open a prefilled workspace. Put visible labels beside the example picker and draft controls, keep the selected example visible, and explain what is saved. Verify persistence and menu dismissal with a pointer and keyboard.
+
+## M12 · Shared navigation and mobile layout
+
+Render one site navbar and footer around every page. Keep Workspace and Benchmark as secondary controls. Use a touch-friendly menu on phones and keep the report easy to reach. Verify common navigation, mobile widths, retained drafts, and reduced-motion behavior.
