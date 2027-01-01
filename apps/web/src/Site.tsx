@@ -51,25 +51,15 @@ export function SiteHeader({ active }: { active: 'home' | 'docs' | 'contact' | '
 
 export function SiteFooter() {
   return <footer className="site-footer">
-    <div className="landing-container">
-      <div className="site-footer-grid">
-        <div className="footer-about">
-          <a href="#home" className="landing-brand"><ShieldCheck size={19} aria-hidden="true" />CitationGuard</a>
-          <p>Verify AI answers against the documents you provide.</p>
-        </div>
-        <nav aria-label="Product links">
-          <h2>Product</h2>
-          <a href="#workspace">Workspace</a>
-          <a href="#workflow">How it works</a>
-          <a href="#docs">Docs</a>
-        </nav>
-        <nav aria-label="Support links">
-          <h2>Support</h2>
-          <a href="#contact">Contact us</a>
-          <a href="https://github.com/Akanksha112003/CitationGuard" target="_blank" rel="noreferrer">Source on GitHub <ArrowUpRight size={13} aria-hidden="true" /></a>
-        </nav>
-      </div>
-      <div className="site-footer-note">Document analysis runs in your browser.</div>
+    <div className="landing-container site-footer-inner">
+      <a href="#home" className="landing-brand"><ShieldCheck size={19} aria-hidden="true" />CitationGuard</a>
+      <nav aria-label="Footer">
+        <a href="#workspace">Workspace</a>
+        <a href="#workflow">How it works</a>
+        <a href="#docs">Docs</a>
+        <a href="#contact">Contact us</a>
+        <a href="https://github.com/Akanksha112003/CitationGuard" target="_blank" rel="noreferrer">GitHub <ArrowUpRight size={13} aria-hidden="true" /></a>
+      </nav>
     </div>
   </footer>;
 }

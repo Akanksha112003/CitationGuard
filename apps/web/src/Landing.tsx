@@ -30,7 +30,7 @@ export function Landing() {
       <section className="landing-hero" aria-labelledby="landing-title">
         <div className="landing-copy">
           <h1 id="landing-title">Trace every claim to its source.</h1>
-          <p>Give CitationGuard your documents and an answer. See what the sources support, contradict, or leave unresolved.</p>
+          <p>Check an answer against your documents and see the passages behind each verdict.</p>
           <div className="landing-actions">
             <a className="button primary" href="#workspace">Open workspace <ArrowRight size={17} aria-hidden="true" /></a>
             <a className="button" href="#workspace/incident">Try the outage example <ArrowRight size={16} aria-hidden="true" /></a>
@@ -77,7 +77,6 @@ export function Landing() {
       </section>
       <section className="landing-details" aria-labelledby="landing-details-title">
         <div className="details-intro"><h2 id="landing-details-title">Read the verdict. Check the quote.</h2>
-          <p>Each claim has a verdict and the passages used to reach it. The score summarizes support across your documents.</p>
           <a className="landing-demo-link" href="#docs">Read the user guide <ArrowRight size={16} aria-hidden="true" /></a>
         </div>
         <VerdictGuide />

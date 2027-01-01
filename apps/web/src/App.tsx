@@ -8,9 +8,9 @@ import { prepareOfflineApp } from './offline';
 import { clearWorkspace, restoreWorkspace, saveWorkspace } from './workspace';
 
 const evidenceHelp: Record<RetrievalMethod, string> = {
-  hybrid: 'Finds passages using both matching words and similar meaning. Start here.',
-  lexical: 'Looks for matching terms. Useful for names, dates, and exact numbers.',
-  semantic: 'Looks for the same idea in different words. Useful for paraphrased answers.',
+  hybrid: 'Finds passages by wording and meaning.',
+  lexical: 'Matches terms such as names, dates, and numbers.',
+  semantic: 'Finds the same idea in different words.',
 };
 
 async function readDocument(file: File): Promise<SourceDocument> {
@@ -63,7 +63,6 @@ export function App({ requestedExample, benchmark = false }: { requestedExample?
   const [modelDetail, setModelDetail] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [offlineApp, setOfflineApp] = useState(false);
   const [workerBusy, setWorkerBusy] = useState(false);
   const [overDrop, setOverDrop] = useState(false);
   const worker = useRef<Worker | null>(null);
@@ -94,7 +93,7 @@ export function App({ requestedExample, benchmark = false }: { requestedExample?
     document.getElementById('source')?.focus();
   }
 
-  useEffect(() => { void prepareOfflineApp().then(setOfflineApp); }, []);
+  useEffect(() => { void prepareOfflineApp(); }, []);
   useEffect(() => () => worker.current?.terminate(), []);
   useEffect(() => {
     if (!edited) return;
@@ -293,7 +292,7 @@ export function App({ requestedExample, benchmark = false }: { requestedExample?
       </nav>
         {view === 'benchmark' ? <Evaluation /> : <>
           <div className="page-heading">
-            <h1>Verify an answer</h1><p>Check each claim against the documents you trust.</p>
+            <h1>Verify an answer</h1>
           </div>
           <div className="page-actions" role="group" aria-label="Workspace actions">
             <div className="workspace-control example-control">
@@ -303,7 +302,7 @@ export function App({ requestedExample, benchmark = false }: { requestedExample?
                 <option value="" disabled>Choose an example…</option>
                 {Object.entries(examples).map(([key, example]) => <option key={key} value={key}>{example.name}</option>)}
               </select>
-              <small id="example-help">{selectedExample ? (edited ? 'Example with your changes.' : 'Example loaded. Click Verify claims.') : 'Fills the sources and answer.'}</small>
+              <small id="example-help">{selectedExample ? (edited ? 'Example with your changes.' : 'Example loaded. Click Verify claims.') : 'Loads sample sources and an answer.'}</small>
             </div>
             <div className="workspace-control draft-control">
               <span className="control-label">Local draft</span>
@@ -366,7 +365,7 @@ export function App({ requestedExample, benchmark = false }: { requestedExample?
                       if (claims === null || window.confirm('Replace the reviewed claims with new suggestions?')) startWorker({ type: 'extract', answer });
                     }}>Split with AI (optional)</button>
                   </div>
-                  <p className="control-help" id="claim-splitting-help">Review claims splits the answer by sentence. AI splitting can separate multiple facts in a sentence and downloads an extra model on first use.</p>
+                  <p className="control-help" id="claim-splitting-help">Review claims splits by sentence. AI can split a sentence into separate facts and downloads an extra model on first use.</p>
                   {claims && <div className="claim-editor">
                     {claims.map((claim, index) => <div key={claim.id} className="claim-input">
                       <input aria-label={'Claim ' + (index + 1)} value={claim.text} onChange={event => updateClaims(claims.map(item => item.id === claim.id ? { ...item, text: event.target.value } : item))} />
@@ -398,7 +397,6 @@ export function App({ requestedExample, benchmark = false }: { requestedExample?
             </div>
             <Report key={report?.id ?? 'empty'} report={report} busy={workerBusy} />
           </div>
-          <p className="workspace-offline">{offlineApp ? 'App available offline after model download' : 'Models download on the first run'}</p>
         </>}
     </main>
   </>;
