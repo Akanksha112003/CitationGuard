@@ -12,7 +12,9 @@ CitationGuard checks an answer against the documents you give it. It breaks the 
 
 You can also download the example’s source TXT and copy its answer separately from the [user guide](https://akanksha112003.github.io/CitationGuard/#docs).
 
-![CitationGuard report with claims and source passages](docs/workspace.png)
+![CitationGuard in dark mode showing the Northstar report and conflicting backup records](docs/workspace-dark.png)
+
+The [landing page also supports dark mode](docs/landing-dark.png).
 
 ## Check your own research paper
 
