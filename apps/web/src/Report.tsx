@@ -77,25 +77,26 @@ export function Report({ report, busy }: { report?: VerificationReport; busy: bo
             <span className={'verdict-icon ' + result.verdict}><Icon size={15} aria-hidden="true" /></span><span>{result.claim.text}</span><small>{label}</small>
           </button>;
         })}
-        {!results.length && <p className="no-results">No claims match these filters.</p>}
+        {!results.length && <div className="no-results"><p>No claims match these filters.</p><button className="button compact" onClick={() => { setQuery(''); setVerdict(''); }}>Clear filters</button></div>}
       </div>
       {active && <div className="evidence">
-        <h3>Source passages</h3><p>{active.explanation}</p>
+        <h3>{active.evidence.length ? 'Source passages' : 'No relevant passages found'}</h3><p>{active.explanation}</p>
         {active.evidence.map(({ chunk, label }) => <figure key={chunk.id} className="citation">
           <figcaption><span>{chunk.documentName}{chunk.pageNumber ? ' · page ' + chunk.pageNumber : ''}</span>
             <button className="icon-button" aria-label={'Copy passage from ' + chunk.documentName} onClick={async () => {
               try { await navigator.clipboard.writeText(chunk.text); setMessage('Passage copied.'); }
               catch { setMessage('Copy is unavailable. You can select the passage text.'); }
             }}><Copy size={15} aria-hidden="true" /></button></figcaption>
-          <blockquote>{chunk.text}</blockquote><small>{label}</small>
+          <blockquote>{chunk.text}</blockquote><small>{label === 'entailment' ? 'Supports the claim' : label === 'contradiction' ? 'Contradicts the claim' : 'Leaves the claim unresolved'}</small>
         </figure>)}
         {message && <p role="status">{message}</p>}
       </div>}
-      <div className="report-export"><span>Export</span>
+      <div className="report-export"><span>Export full report</span>
         {(['json', 'md', 'csv'] as const).map(format => <button key={format} className="button compact" onClick={() => download(report, format)}>
           {format === 'md' ? 'Markdown' : format.toUpperCase()}
         </button>)}
       </div>
+      <p className="export-note">Use JSON or Markdown to include all passages. CSV includes one passage per claim.</p>
     </>}
   </section>;
 }

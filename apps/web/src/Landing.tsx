@@ -26,7 +26,6 @@ export function Landing() {
   const [before, after] = sample.highlight ? sample.passage.split(sample.highlight) : [sample.passage, ''];
 
   return <div className="landing" id="home">
-    <a className="skip-link" href="#landing-main">Skip to content</a>
     <main id="landing-main" tabIndex={-1} className="landing-container">
       <section className="landing-hero" aria-labelledby="landing-title">
         <div className="landing-copy">
@@ -34,7 +33,7 @@ export function Landing() {
           <p>Give CitationGuard your documents and an answer. See what the sources support, contradict, or leave unresolved.</p>
           <div className="landing-actions">
             <a className="button primary" href="#workspace">Open workspace <ArrowRight size={17} aria-hidden="true" /></a>
-            <a className="landing-demo-link" href="#workspace/incident">Try the example <ArrowRight size={16} aria-hidden="true" /></a>
+            <a className="landing-demo-link" href="#workspace/incident">Try the outage example <ArrowRight size={16} aria-hidden="true" /></a>
           </div>
           <p className="landing-privacy"><ShieldCheck size={16} aria-hidden="true" />Verification runs in your browser.</p>
         </div>
@@ -68,7 +67,7 @@ export function Landing() {
           </div>
         </section>
       </section>
-      <section className="landing-workflow" id="workflow" aria-labelledby="workflow-title">
+      <section className="landing-workflow" id="workflow" tabIndex={-1} aria-labelledby="workflow-title">
         <h2 id="workflow-title">How verification works</h2>
         <ol>
           <li><h3>Add your sources</h3><p>Paste source text or upload one or more PDF and TXT files.</p></li>

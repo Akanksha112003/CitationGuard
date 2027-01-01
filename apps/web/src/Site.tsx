@@ -22,17 +22,20 @@ export function SiteHeader({ active }: { active: 'home' | 'docs' | 'contact' | '
     const close = () => setOpen(false);
     document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', escape);
+    const desktop = window.matchMedia('(min-width: 661px)');
     window.addEventListener('hashchange', close);
+    desktop.addEventListener('change', close);
     return () => {
       document.removeEventListener('pointerdown', outside);
       document.removeEventListener('keydown', escape);
       window.removeEventListener('hashchange', close);
+      desktop.removeEventListener('change', close);
     };
   }, [open]);
 
   return <header className="landing-header" ref={header}>
     <div className="landing-container landing-header-inner">
-      <a href="#home" className="landing-brand" aria-label="CitationGuard home" onClick={() => setOpen(false)}><ShieldCheck size={22} aria-hidden="true" />CitationGuard</a>
+      <a href="#home" className="landing-brand" aria-label="CitationGuard home" aria-current={active === 'home' ? 'page' : undefined} onClick={() => setOpen(false)}><ShieldCheck size={22} aria-hidden="true" />CitationGuard</a>
       <button ref={menuButton} className="button site-menu-toggle" type="button" aria-expanded={open} aria-controls="site-navigation"
         onClick={() => setOpen(value => !value)}>{open ? <X size={17} aria-hidden="true" /> : <Menu size={17} aria-hidden="true" />}Menu</button>
       <nav id="site-navigation" aria-label="Site" className="landing-nav" data-open={open}>
@@ -40,7 +43,7 @@ export function SiteHeader({ active }: { active: 'home' | 'docs' | 'contact' | '
         <a href="#docs" aria-current={active === 'docs' ? 'page' : undefined} onClick={() => setOpen(false)}>Docs</a>
         <a href="#contact" aria-current={active === 'contact' ? 'page' : undefined} onClick={() => setOpen(false)}>Contact us</a>
         <Appearance />
-        <a className="button" href="#workspace" aria-current={active === 'workspace' ? 'page' : undefined} onClick={() => setOpen(false)}>Workspace</a>
+        <a href="#workspace" aria-current={active === 'workspace' ? 'page' : undefined} onClick={() => setOpen(false)}>Workspace</a>
       </nav>
     </div>
   </header>;
@@ -56,9 +59,9 @@ export function SiteFooter() {
         </div>
         <nav aria-label="Product links">
           <h2>Product</h2>
-          <a href="#workspace">Verification workspace</a>
+          <a href="#workspace">Workspace</a>
           <a href="#workflow">How it works</a>
-          <a href="#docs">User guide</a>
+          <a href="#docs">Docs</a>
         </nav>
         <nav aria-label="Support links">
           <h2>Support</h2>

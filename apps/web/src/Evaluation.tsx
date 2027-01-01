@@ -22,6 +22,7 @@ export function Evaluation() {
         </table>
       </div>
       <p>Verification time uses models already loaded. The benchmark measures performance on this synthetic dataset.</p>
+      <p>Recall@4 checks whether evidence appears in the first four results. MRR rewards finding it sooner. Macro F1 gives each verdict class equal weight. Scroll the table to see all metrics on smaller screens.</p>
     </div>
   </section>;
 }
