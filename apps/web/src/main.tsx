@@ -6,9 +6,14 @@ import { Contact, Guide } from './HelpPages';
 import { AppearanceProvider } from './Appearance';
 import './styles/index.css';
 
+function requestedExample(hash: string): 'interview' | 'incident' | undefined {
+  if (hash === '#workspace/interview') return 'interview';
+  if (hash === '#workspace/incident') return 'incident';
+}
+
 function currentPage(): 'home' | 'workspace' | 'docs' | 'contact' {
   const hash = window.location.hash;
-  if (hash === '#workspace' || hash === '#main-content' || hash === '#workspace/interview') return 'workspace';
+  if (hash === '#workspace' || hash === '#main-content' || requestedExample(hash)) return 'workspace';
   if (hash === '#docs' || hash === '#docs-content') return 'docs';
   if (hash === '#contact' || hash === '#contact-content') return 'contact';
   return 'home';
@@ -19,7 +24,7 @@ const pageContent = { workspace: 'main-content', docs: 'docs-content', contact: 
 function CitationGuard() {
   const [page, setPage] = useState(currentPage);
   const [workspaceOpened, setWorkspaceOpened] = useState(() => currentPage() === 'workspace');
-  const [loadInterview, setLoadInterview] = useState(() => location.hash === '#workspace/interview');
+  const [example, setExample] = useState(() => requestedExample(location.hash));
   const previous = useRef(page);
 
   useEffect(() => {
@@ -27,7 +32,7 @@ function CitationGuard() {
       const next = currentPage();
       if (next === 'workspace') setWorkspaceOpened(true);
       setPage(next);
-      setLoadInterview(location.hash === '#workspace/interview');
+      setExample(requestedExample(location.hash));
     };
     window.addEventListener('hashchange', navigate);
     return () => window.removeEventListener('hashchange', navigate);
@@ -47,7 +52,7 @@ function CitationGuard() {
     {page === 'home' && <Landing />}
     {page === 'docs' && <Guide />}
     {page === 'contact' && <Contact />}
-    {workspaceOpened && <div hidden={page !== 'workspace'}><App loadInterview={loadInterview} /></div>}
+    {workspaceOpened && <div hidden={page !== 'workspace'}><App requestedExample={example} /></div>}
   </>;
 }
 
