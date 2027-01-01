@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { ArrowRight, Check, CircleHelp, FileText, RotateCcw, ShieldCheck, X } from 'lucide-react';
-import { SiteFooter, SiteHeader } from './Site';
 import { VerdictGuide } from './HelpPages';
 import './styles/landing.css';
 
@@ -28,7 +27,6 @@ export function Landing() {
 
   return <div className="landing" id="home">
     <a className="skip-link" href="#landing-main">Skip to content</a>
-    <SiteHeader active="home" />
     <main id="landing-main" tabIndex={-1} className="landing-container">
       <section className="landing-hero" aria-labelledby="landing-title">
         <div className="landing-copy">
@@ -86,6 +84,5 @@ export function Landing() {
         <VerdictGuide />
       </section>
     </main>
-    <SiteFooter />
   </div>;
 }
