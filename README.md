@@ -14,8 +14,6 @@ You can also download the example’s source TXT and copy its answer separately 
 
 ![CitationGuard in dark mode showing the Northstar report and conflicting backup records](docs/workspace-dark.png)
 
-The [landing page also supports dark mode](docs/landing-dark.png).
-
 ## Check your own research paper
 
 1. Drag a PDF or TXT file into **Source documents**, or paste the text. You can add multiple files.
