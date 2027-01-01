@@ -35,7 +35,7 @@ A complete paper works if the PDF is **15 MB or smaller per file** and has selec
 
 ## Privacy and offline use
 
-The website processes your sources and answer in your browser. Once the app and model files are cached, you can use the same browser offline. Cache clearing or limited storage may require another download. Use **Save locally** if you want to keep a draft in this browser, and **Remove saved workspace** to clear that copy.
+The website processes your sources and answer in your browser. Once the app and model files are cached, you can use the same browser offline. Cache clearing or limited storage may require another download. Under **Local draft**, choose **Save current work** to keep one copy of your sources, answer, and claim edits in this browser. Restore it to replace the open workspace, or delete the saved copy while keeping the workspace open.
 
 <details>
 <summary>Technical setup, architecture, and benchmark</summary>

@@ -4,7 +4,7 @@ import { extractClaims, type ExtractedClaim, type RetrievalMethod, type SourceDo
 import { Evaluation } from './Evaluation';
 import { Appearance } from './Appearance';
 import { Report } from './Report';
-import { examples } from './examples';
+import { examples, type ExampleKey } from './examples';
 import { prepareOfflineApp } from './offline';
 import { clearWorkspace, restoreWorkspace, saveWorkspace } from './workspace';
 
@@ -44,11 +44,14 @@ async function readDocument(file: File): Promise<SourceDocument> {
   }
 }
 
-export function App({ loadInterview = false }: { loadInterview?: boolean }) {
+export function App({ requestedExample }: { requestedExample?: ExampleKey }) {
   const [view, setView] = useState<'workspace' | 'benchmark'>('workspace');
   const [source, setSource] = useState('');
   const [answer, setAnswer] = useState('');
   const [files, setFiles] = useState<SourceDocument[]>([]);
+  const [selectedExample, setSelectedExample] = useState<ExampleKey | ''>('');
+  const [savedDraft, setSavedDraft] = useState<'checking' | 'empty' | 'saved' | 'unavailable'>('checking');
+  const [draftMessage, setDraftMessage] = useState('');
   const [exampleContext, setExampleContext] = useState('');
   const [claims, setClaims] = useState<ExtractedClaim[] | null>(null);
   const [retrieval, setRetrieval] = useState<RetrievalMethod>('hybrid');
@@ -61,7 +64,7 @@ export function App({ loadInterview = false }: { loadInterview?: boolean }) {
   const [workerBusy, setWorkerBusy] = useState(false);
   const [overDrop, setOverDrop] = useState(false);
   const worker = useRef<Worker | null>(null);
-  const interviewLoaded = useRef(false);
+  const loadedRequest = useRef<ExampleKey | undefined>(undefined);
   const upload = useRef<HTMLInputElement>(null);
   const storage = useRef<HTMLDetailsElement>(null);
   const busy = Boolean(status);
@@ -71,6 +74,32 @@ export function App({ loadInterview = false }: { loadInterview?: boolean }) {
 
   useEffect(() => { void prepareOfflineApp().then(setOfflineApp); }, []);
   useEffect(() => () => worker.current?.terminate(), []);
+  useEffect(() => {
+    let active = true;
+    void restoreWorkspace().then(
+      saved => { if (active) setSavedDraft(saved ? 'saved' : 'empty'); },
+      () => { if (active) setSavedDraft('unavailable'); },
+    );
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    function closeOnOutsideClick(event: PointerEvent) {
+      const menu = storage.current;
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      const menu = storage.current;
+      if (event.key !== 'Escape' || !menu?.open) return;
+      menu.open = false;
+      if (menu.contains(document.activeElement)) menu.querySelector('summary')?.focus();
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, []);
 
   function clearFeedback() {
     setError('');
@@ -150,52 +179,56 @@ export function App({ loadInterview = false }: { loadInterview?: boolean }) {
       storage.current.querySelector('summary')?.focus();
     }
     setStatus('Updating saved workspace…');
+    setDraftMessage('');
     clearFeedback();
     try {
       if (action === 'save') {
         await saveWorkspace({ source, answer, files, claims: claims ?? [], claimsEdited: claims !== null, retrieval });
-        setNotice('Workspace saved in this browser.');
+        setSavedDraft('saved');
+        setDraftMessage('Workspace saved in this browser.');
       } else if (action === 'restore') {
         const saved = await restoreWorkspace();
         if (saved) {
           setSource(saved.source); setAnswer(saved.answer); setFiles(saved.files);
           setExampleContext('');
+          setSelectedExample('');
           setClaims((saved.claimsEdited ?? Boolean(saved.claims.length)) ? saved.claims : null);
           setRetrieval(saved.retrieval ?? 'hybrid');
           setReport(undefined);
         }
-        setNotice(saved ? 'Saved workspace restored.' : 'There is no saved workspace.');
+        setSavedDraft(saved ? 'saved' : 'empty');
+        setDraftMessage(saved ? 'Saved workspace restored.' : 'No draft is saved in this browser.');
       } else {
         await clearWorkspace();
-        setNotice('Saved workspace removed from this browser.');
+        setSavedDraft('empty');
+        setDraftMessage('Saved copy removed. Your open workspace is unchanged.');
       }
     } catch {
-      setError('Browser storage is unavailable or full.');
+      setDraftMessage('Browser storage is unavailable or full. Your open workspace is unchanged.');
     } finally {
       setStatus('');
     }
   }
 
-  const loadExample = useCallback((key: string) => {
-    const example = examples[key as keyof typeof examples];
-    if (!example) return;
+  const loadExample = useCallback((key: ExampleKey) => {
+    const example = examples[key];
+    setSelectedExample(key);
+    setDraftMessage('');
     setSource(example.source ?? ''); setAnswer(example.answer); setFiles(example.documents ?? []); setClaims(null);
     setExampleContext(example.context ?? '');
     setReport(undefined); setError(''); setNotice('');
-    if (key === 'interview') {
-      setRetrieval('hybrid');
-      setView('workspace');
-    }
+    setRetrieval('hybrid');
+    setView('workspace');
   }, []);
 
   useEffect(() => {
-    if (!loadInterview) {
-      interviewLoaded.current = false;
-    } else if (!interviewLoaded.current && !busy) {
-      interviewLoaded.current = true;
-      loadExample('interview');
+    if (!requestedExample) {
+      loadedRequest.current = undefined;
+    } else if (loadedRequest.current !== requestedExample && !busy) {
+      loadedRequest.current = requestedExample;
+      loadExample(requestedExample);
     }
-  }, [loadInterview, busy, loadExample]);
+  }, [requestedExample, busy, loadExample]);
 
   function updateClaims(next: ExtractedClaim[]) {
     setClaims(next);
@@ -229,17 +262,30 @@ export function App({ loadInterview = false }: { loadInterview?: boolean }) {
           <div className="page-heading">
             <div><h1>Verify an answer</h1><p>Check each claim against the documents you trust.</p></div>
             <div className="page-actions">
-              <label className="example-control"><select aria-label="Load an example" value="" disabled={busy} onChange={event => loadExample(event.target.value)}>
-                <option value="">Load example</option>{Object.entries(examples).map(([key, example]) => <option key={key} value={key}>{example.name}</option>)}
-              </select></label>
-              <details ref={storage} className="storage-menu">
-                <summary className="button">Saved draft<ChevronDown size={14} aria-hidden="true" /></summary>
-                <div className="menu-content">
-                  <button disabled={busy || (!hasSource && !answer.trim())} onClick={() => void manageWorkspace('save')}>Save locally</button>
-                  <button disabled={busy} onClick={() => void manageWorkspace('restore')}>Restore saved workspace</button>
-                  <button disabled={busy} onClick={() => void manageWorkspace('clear')}>Remove saved workspace</button>
-                </div>
-              </details>
+              <div className="workspace-control example-control">
+                <label htmlFor="example-picker">Load example</label>
+                <select id="example-picker" aria-describedby="example-help" value={selectedExample} disabled={busy}
+                  onChange={event => loadExample(event.target.value as ExampleKey)}>
+                  <option value="" disabled>Choose an example…</option>
+                  {Object.entries(examples).map(([key, example]) => <option key={key} value={key}>{example.name}</option>)}
+                </select>
+                <small id="example-help">{selectedExample ? 'Example loaded. Click Verify claims.' : 'Fills the sources and answer.'}</small>
+              </div>
+              <div className="workspace-control draft-control">
+                <span className="control-label">Local draft</span>
+                <details ref={storage} className="storage-menu">
+                  <summary className="button" aria-label="Draft options" aria-describedby="draft-state">Options<ChevronDown size={14} aria-hidden="true" /></summary>
+                  <div className="menu-content">
+                    <p>Keep one copy of your sources, answer, and claim edits in this browser. Saving again replaces that copy.</p>
+                    <button disabled={busy || savedDraft === 'checking' || savedDraft === 'unavailable' || (!hasSource && !answer.trim())} onClick={() => void manageWorkspace('save')}>Save current work</button>
+                    <button disabled={busy || savedDraft !== 'saved'} onClick={() => void manageWorkspace('restore')}>Replace current work with saved draft</button>
+                    <button disabled={busy || savedDraft !== 'saved'} onClick={() => void manageWorkspace('clear')}>Delete saved copy</button>
+                  </div>
+                </details>
+                <small id="draft-state" role="status">{draftMessage || ({
+                  checking: 'Checking for a saved draft…', empty: 'No draft saved', saved: 'Draft saved in this browser', unavailable: 'Browser storage unavailable',
+                }[savedDraft])}</small>
+              </div>
             </div>
           </div>
           {exampleContext && <p className="example-context">{exampleContext}</p>}

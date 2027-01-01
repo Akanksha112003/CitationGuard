@@ -7,7 +7,7 @@ const steps = [
   ['Add sources', 'Open the workspace. Paste a passage or upload TXT and PDF files. A good source directly mentions the people, numbers, or dates in the answer.'],
   ['Add the answer', 'Paste the answer into Answer and claims. A claim is one statement you can check, such as “The service recovered at 9:40.”'],
   ['Verify and read the report', 'Leave Hybrid selected for your first check and choose Verify claims. Select a result to see the exact words from the source. A PDF quote can include the page number.'],
-  ['Keep a copy', 'Use Export to download JSON, Markdown, or CSV. Save locally keeps a draft in this browser for later.'],
+  ['Keep a copy', 'Use Export to download the verification report. Under Local draft, open Options and choose Save current work to keep your sources, answer, and claim edits in this browser.'],
 ] as const;
 
 export const verdictGuide = [
