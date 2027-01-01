@@ -293,34 +293,34 @@ export function App({ requestedExample, benchmark = false }: { requestedExample?
       </nav>
         {view === 'benchmark' ? <Evaluation /> : <>
           <div className="page-heading">
-            <div><h1>Verify an answer</h1><p>Check each claim against the documents you trust.</p></div>
-            <div className="page-actions">
-              <div className="workspace-control example-control">
-                <label htmlFor="example-picker">Load example</label>
-                <select id="example-picker" aria-describedby="example-help" value={selectedExample} disabled={busy}
-                  onChange={event => loadExample(event.target.value as ExampleKey)}>
-                  <option value="" disabled>Choose an example…</option>
-                  {Object.entries(examples).map(([key, example]) => <option key={key} value={key}>{example.name}</option>)}
-                </select>
-                <small id="example-help">{selectedExample ? (edited ? 'Example with your changes.' : 'Example loaded. Click Verify claims.') : 'Fills the sources and answer.'}</small>
-              </div>
-              <div className="workspace-control draft-control">
-                <span className="control-label">Local draft</span>
-                <details ref={storage} className="storage-menu">
-                  <summary className="button" aria-label="Draft options" aria-describedby="draft-state">Options<ChevronDown size={14} aria-hidden="true" /></summary>
-                  <div className="menu-content">
-                    <p>Keep one copy of your sources, answer, and claim edits in this browser. Saving again replaces that copy.</p>
-                    <button disabled={busy || savedDraft === 'checking' || savedDraft === 'unavailable' || (!hasSource && !answer.trim())} onClick={() => void manageWorkspace('save')}>Save current work</button>
-                    <button disabled={busy || savedDraft !== 'saved'} onClick={() => void manageWorkspace('restore')}>Replace current work with saved draft</button>
-                    <button disabled={busy || savedDraft !== 'saved'} onClick={() => void manageWorkspace('clear')}>Delete saved copy</button>
-                  </div>
-                </details>
-                <small id="draft-state" role="status">{draftMessage || ({
-                  checking: 'Checking for a saved draft…', empty: 'No draft saved', saved: draftChanged ? 'Saved copy does not include current changes.' : 'Draft saved in this browser', unavailable: 'Browser storage unavailable',
-                }[savedDraft])}</small>
-              </div>
-              <button type="button" className="button clear-workspace" disabled={busy || !hasWorkspace} onClick={resetOpenWorkspace}>Clear workspace</button>
+            <h1>Verify an answer</h1><p>Check each claim against the documents you trust.</p>
+          </div>
+          <div className="page-actions" role="group" aria-label="Workspace actions">
+            <div className="workspace-control example-control">
+              <label htmlFor="example-picker">Load example</label>
+              <select id="example-picker" className="control-select" aria-describedby="example-help" value={selectedExample} disabled={busy}
+                onChange={event => loadExample(event.target.value as ExampleKey)}>
+                <option value="" disabled>Choose an example…</option>
+                {Object.entries(examples).map(([key, example]) => <option key={key} value={key}>{example.name}</option>)}
+              </select>
+              <small id="example-help">{selectedExample ? (edited ? 'Example with your changes.' : 'Example loaded. Click Verify claims.') : 'Fills the sources and answer.'}</small>
             </div>
+            <div className="workspace-control draft-control">
+              <span className="control-label">Local draft</span>
+              <details ref={storage} className="storage-menu">
+                <summary className="button" aria-label="Draft options" aria-describedby="draft-state">Options<ChevronDown size={14} aria-hidden="true" /></summary>
+                <div className="menu-content">
+                  <p>Keep one copy of your sources, answer, and claim edits in this browser. Saving again replaces that copy.</p>
+                  <button disabled={busy || savedDraft === 'checking' || savedDraft === 'unavailable' || (!hasSource && !answer.trim())} onClick={() => void manageWorkspace('save')}>Save current work</button>
+                  <button disabled={busy || savedDraft !== 'saved'} onClick={() => void manageWorkspace('restore')}>Replace current work with saved draft</button>
+                  <button disabled={busy || savedDraft !== 'saved'} onClick={() => void manageWorkspace('clear')}>Delete saved copy</button>
+                </div>
+              </details>
+              <small id="draft-state" role="status">{draftMessage || ({
+                checking: 'Checking for a saved draft…', empty: 'No draft saved', saved: draftChanged ? 'Saved copy does not include current changes.' : 'Draft saved in this browser', unavailable: 'Browser storage unavailable',
+              }[savedDraft])}</small>
+            </div>
+            <button type="button" className="button clear-workspace" disabled={busy || !hasWorkspace} onClick={resetOpenWorkspace}>Clear workspace</button>
           </div>
           {exampleContext && <p className="example-context">{exampleContext}</p>}
           <div className="workspace-layout">
@@ -377,7 +377,7 @@ export function App({ requestedExample, benchmark = false }: { requestedExample?
                 </div>
               </fieldset>
               <div className="run-bar panel">
-                <label className="retrieval-control"><span>Find evidence</span><select aria-describedby="retrieval-help" value={retrieval} disabled={busy} onChange={event => { markEdited(); setRetrieval(event.target.value as RetrievalMethod); setReport(undefined); }}>
+                <label className="retrieval-control"><span>Find evidence</span><select className="control-select" aria-describedby="retrieval-help" value={retrieval} disabled={busy} onChange={event => { markEdited(); setRetrieval(event.target.value as RetrievalMethod); setReport(undefined); }}>
                   <option value="hybrid">Hybrid (recommended)</option><option value="lexical">Exact words</option><option value="semantic">Similar meaning</option>
                 </select></label>
                 <div className="run-actions">
