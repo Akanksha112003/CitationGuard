@@ -1,10 +1,11 @@
 import { StrictMode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { Evaluation } from './Evaluation';
 import { Landing } from './Landing';
 import { Contact, Guide } from './HelpPages';
 import { AppearanceProvider } from './Appearance';
-import { SiteFooter, SiteHeader } from './Site';
+import { SiteFooter, SiteHeader, type SitePage } from './Site';
 import './styles/index.css';
 
 function requestedExample(hash: string): 'interview' | 'incident' | undefined {
@@ -12,28 +13,28 @@ function requestedExample(hash: string): 'interview' | 'incident' | undefined {
   if (hash === '#workspace/incident') return 'incident';
 }
 
-function currentPage(): 'home' | 'workspace' | 'docs' | 'contact' {
+function currentPage(): SitePage {
   const hash = window.location.hash;
-  if (hash === '#workspace' || hash === '#benchmark' || hash === '#main-content' || requestedExample(hash)) return 'workspace';
+  if (hash === '#workspace' || hash === '#main-content' || requestedExample(hash)) return 'workspace';
+  if (hash === '#benchmark' || hash === '#benchmark-content') return 'benchmark';
   if (hash === '#docs' || hash === '#docs-content') return 'docs';
   if (hash === '#contact' || hash === '#contact-content') return 'contact';
   return 'home';
 }
 
-const pageContent = { workspace: 'main-content', docs: 'docs-content', contact: 'contact-content', home: 'landing-main' };
+const pageContent = { workspace: 'main-content', benchmark: 'benchmark-content', docs: 'docs-content', contact: 'contact-content', home: 'landing-main' };
 
 function CitationGuard() {
   const [page, setPage] = useState(currentPage);
   const [workspaceOpened, setWorkspaceOpened] = useState(() => currentPage() === 'workspace');
   const [contactOpened, setContactOpened] = useState(() => currentPage() === 'contact');
   const [example, setExample] = useState(() => requestedExample(location.hash));
-  const [benchmark, setBenchmark] = useState(() => location.hash === '#benchmark');
   const previous = useRef(page);
 
   useEffect(() => {
-    document.title = ({ home: 'CitationGuard', workspace: benchmark ? 'Benchmark | CitationGuard' : 'Workspace | CitationGuard',
+    document.title = ({ home: 'CitationGuard', workspace: 'Workspace | CitationGuard', benchmark: 'Benchmark | CitationGuard',
       docs: 'Docs | CitationGuard', contact: 'Contact | CitationGuard' })[page];
-  }, [page, benchmark]);
+  }, [page]);
   useEffect(() => {
     const navigate = () => {
       const next = currentPage();
@@ -41,7 +42,6 @@ function CitationGuard() {
       if (next === 'contact') setContactOpened(true);
       setPage(next);
       setExample(requestedExample(location.hash));
-      setBenchmark(location.hash === '#benchmark');
     };
     window.addEventListener('hashchange', navigate);
     return () => window.removeEventListener('hashchange', navigate);
@@ -68,8 +68,9 @@ function CitationGuard() {
     <div className="site-content">
       {page === 'home' && <div className="page-arrival"><Landing /></div>}
       {page === 'docs' && <div className="page-arrival"><Guide /></div>}
+      {page === 'benchmark' && <div className="page-arrival"><Evaluation /></div>}
       {contactOpened && <div className="page-arrival" hidden={page !== 'contact'}><Contact /></div>}
-      {workspaceOpened && <div className="page-arrival" hidden={page !== 'workspace'}><App requestedExample={example} benchmark={benchmark} /></div>}
+      {workspaceOpened && <div className="page-arrival" hidden={page !== 'workspace'}><App requestedExample={example} /></div>}
     </div>
     <SiteFooter />
   </div>;

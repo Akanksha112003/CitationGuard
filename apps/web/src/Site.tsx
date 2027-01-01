@@ -3,8 +3,9 @@ import { ArrowUpRight, Menu, ShieldCheck, X } from 'lucide-react';
 import { Appearance } from './Appearance';
 
 export const contactAddress = 'guptaakanksha1110@gmail.com';
+export type SitePage = 'home' | 'docs' | 'contact' | 'workspace' | 'benchmark';
 
-export function SiteHeader({ active }: { active: 'home' | 'docs' | 'contact' | 'workspace' }) {
+export function SiteHeader({ active }: { active: SitePage }) {
   const [open, setOpen] = useState(false);
   const header = useRef<HTMLElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -22,7 +23,7 @@ export function SiteHeader({ active }: { active: 'home' | 'docs' | 'contact' | '
     const close = () => setOpen(false);
     document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', escape);
-    const desktop = window.matchMedia('(min-width: 661px)');
+    const desktop = window.matchMedia('(width > 760px)');
     window.addEventListener('hashchange', close);
     desktop.addEventListener('change', close);
     return () => {
@@ -40,9 +41,10 @@ export function SiteHeader({ active }: { active: 'home' | 'docs' | 'contact' | '
         onClick={() => setOpen(value => !value)}>{open ? <X size={17} aria-hidden="true" /> : <Menu size={17} aria-hidden="true" />}Menu</button>
       <nav id="site-navigation" aria-label="Site" className="landing-nav" data-open={open}>
         <a className="workflow-link" href="#workflow" onClick={() => setOpen(false)}>How it works</a>
+        <a href="#workspace" aria-current={active === 'workspace' ? 'page' : undefined} onClick={() => setOpen(false)}>Workspace</a>
+        <a href="#benchmark" aria-current={active === 'benchmark' ? 'page' : undefined} onClick={() => setOpen(false)}>Benchmark</a>
         <a href="#docs" aria-current={active === 'docs' ? 'page' : undefined} onClick={() => setOpen(false)}>Docs</a>
         <a href="#contact" aria-current={active === 'contact' ? 'page' : undefined} onClick={() => setOpen(false)}>Contact us</a>
-        <a href="#workspace" aria-current={active === 'workspace' ? 'page' : undefined} onClick={() => setOpen(false)}>Workspace</a>
         <Appearance />
       </nav>
     </div>

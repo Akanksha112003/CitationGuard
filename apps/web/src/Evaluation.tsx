@@ -1,7 +1,7 @@
 import benchmark from '../../../benchmarks/results.json';
 
 export function Evaluation() {
-  return <section className="benchmark" aria-labelledby="benchmark-title">
+  return <main id="benchmark-content" tabIndex={-1} className="landing-container workspace-main benchmark" aria-labelledby="benchmark-title">
     <h1 id="benchmark-title">Retrieval benchmark</h1>
     <p>Compare verification results across lexical, semantic, and hybrid retrieval.</p>
     <div className="panel">
@@ -24,5 +24,5 @@ export function Evaluation() {
       <p>Verification time uses models already loaded. The benchmark measures performance on this synthetic dataset.</p>
       <p>Recall@4 checks whether evidence appears in the first four results. MRR rewards finding it sooner. Macro F1 gives each verdict class equal weight. Scroll the table to see all metrics on smaller screens.</p>
     </div>
-  </section>;
+  </main>;
 }
